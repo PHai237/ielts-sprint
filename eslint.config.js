@@ -4,7 +4,7 @@ import hooks from 'eslint-plugin-react-hooks';
 import globals from 'globals';
 
 export default ts.config(
-  { ignores: ['dist/**', 'dist-local/**', 'node_modules/**', '.e2e/**', '.review/**', 'scripts/local/**'] },
+  { ignores: ['dist/**', 'dist-local/**', 'node_modules/**', '.e2e/**', '.review/**', '.venv-tts/**', '.tts-cache/**', 'scripts/local/**'] },
   js.configs.recommended,
   ...ts.configs.recommended,
   { languageOptions: { globals: { ...globals.browser, ...globals.node } } },

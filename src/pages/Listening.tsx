@@ -225,7 +225,6 @@ function OfflineAudioButton({ files }: { files: { src: string; bytes: number }[]
     let alive = true;
     if (files.length) void audioCacheState(files.map((f) => f.src)).then((v) => { if (alive) setStateLocal(v); });
     return () => { alive = false; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
   if (!files.length || !state) return null;
   const mb = (files.reduce((n, f) => n + f.bytes, 0) / 1_048_576).toFixed(1);

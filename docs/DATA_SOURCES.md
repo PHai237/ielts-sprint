@@ -93,3 +93,16 @@ Applied in `scripts/import-data.ts` before schema validation, then regenerated f
 - MP3 cue amendments described above. Counts and source answer keys are unchanged.
 
 Regeneration used `--skip-audio`: ffprobe measured the original source files; the five existing re-encoded MP3s were retained. Bank schema, every Reading evidence quote/anchor, actual test counts and cue bounds pass the expanded dataset tests. These checks establish consistency, not an independent expert review of every answer or factual statement. See `REVIEW_REPORT.md` for the reviewed samples and limits.
+
+## Content v1.1 additions (2026-11-30)
+
+| Layer | Licence / status | Where |
+|---|---|---|
+| Vietnamese explanations of Reading/Listening answers, audit labels, keyword lists | Written for this project by an AI model, **CC0-1.0**, labelled "AI-assisted, not an official solution" | `scripts/content/vi/**` |
+| Answer / stem / transcript corrections | CC0-1.0 amendments to the CC0/CC BY sources (CC BY attribution for the `ielts-ai-dataset` parts is unchanged; the corrections to `aid-*` stems are listed below) | `scripts/content/answer-fixes.ts` |
+| Static listening audio (`public/audio/kokoro/*.mp3`) | Generated locally with **Kokoro-82M (Apache-2.0)**; output is synthetic practice audio. Model card states training only on permissive/non-copyrighted data, including synthetic audio from closed TTS and CC BY sets (Koniwa, SIWIS). Not verified beyond the published statement. Details: `AUDIO_GENERATION.md` | `scripts/audio/`, `public/audio/kokoro/` |
+| Curated external practice (21 links) | Links and original Vietnamese descriptions only; no third-party content is copied or hosted. ESL-Lab terms forbid downloading/embedding audio; ELLLO and British Council LearnEnglish terms were not found/read — treated as link-only | `src/content/resources.ts` |
+
+Modifications to `ielts-ai-dataset` items (CC BY 4.0 §3(a)(1)(B)): placeholder `**` in two prompts replaced by a gap; Vietnamese explanations added beside the unchanged English fields.
+
+Sibling clones used for regeneration (both at the pinned commits): `../ielts-prep` `b0987410…`, `../ielts-ai-dataset` `78f7ebf2…`.

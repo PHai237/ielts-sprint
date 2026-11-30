@@ -1,6 +1,6 @@
 # AGENTS.md — rules for anyone (human or agent) continuing this project
 
-Read `docs/STATUS.md` first (what works, what was/wasn't verified), then `docs/DATA_SOURCES.md`.
+Read `docs/STATUS.md` first (what works, what was/wasn't verified), then `docs/DATA_SOURCES.md`. Content v1.1 adds `docs/LOCALIZATION_REPORT.md`, `docs/CONTENT_QUALITY_REPORT.md` and `docs/AUDIO_GENERATION.md`.
 
 ## Product constraints (do not break)
 - Static site only: GitHub Pages, no backend, no API keys, no LLM calls, no login, no cloud DB. Every main feature must work offline once loaded.
@@ -18,6 +18,14 @@ Read `docs/STATUS.md` first (what works, what was/wasn't verified), then `docs/D
 - In-progress attempts: `useSession(key)` in `src/lib/session.ts` autosaves answers/flags/deadline/extra to `state.inProgress[key]`. Timers use absolute deadlines.
 - Pages in `src/pages/`, focus (exam) pages render inside `FocusShell` without the sidebar.
 
+## Content layers (v1.1) — never hand-edit `public/data/*.json` or `public/audio/kokoro/manifest.json`
+- **Vietnamese explanations + audit labels**: `scripts/content/vi/{reading,listening}/<id>.json`, merged by `scripts/import-data.ts` into `Question.vi` / `Question.quality`. Always AI-assisted and labelled as such in the UI. Mock mode must never show them before submit (`tests/content.test.ts`).
+- **Answer/stem/transcript corrections**: `scripts/content/answer-fixes.ts` (each with reason + evidence; IDs never change). Accepted-spelling variants (digits↔words etc.) are generated in the importer — still exact matching, **no fuzzy acceptance**.
+- **Static audio**: `scripts/audio/render_listening.py` (Kokoro-82M, local `.venv-tts`, resumable) writes `public/audio/kokoro/*.mp3` + `manifest.json`; the importer attaches audio only when the transcript hash matches. Browser speech stays the fallback. See `docs/AUDIO_GENERATION.md`. Audio files are synthetic practice audio and must never be called official IELTS recordings.
+- **Offline**: the service worker precaches the shell, data, original MP3s and parts flagged `precache`; the rest of the MP3 bank is opt-in (`src/lib/offlineAudio.ts`). Never `cache.addAll` a file the Pages artifact does not contain (dotfiles) or the whole audio bank.
+- **Curated external practice**: `src/content/resources.ts` (links only; do not copy or download third-party audio/tests; respect each provider's terms noted in the entry).
+- Tools: `scripts/tools/pack.mjs` (authoring pack), `scripts/report-coverage.ts`, `scripts/audit-writing-speaking.ts`.
+
 ## Conventions
 - TypeScript strict incl. `noUncheckedIndexedAccess`; no `any` in `src/` (the import script may use a local `Any` alias for raw source rows).
 - Vietnamese copy is short and concrete; no emoji as icons; indigo accent; light/dark via the `dark` class.
@@ -25,7 +33,7 @@ Read `docs/STATUS.md` first (what works, what was/wasn't verified), then `docs/D
 - Charts: categorical colours via `--series-N` CSS variables in fixed order; every chart keeps its table view.
 
 ## Commands
-`npm run dev` · `npm test` · `npm run typecheck` · `npm run build` · `npm run e2e` (needs a served build, `BASE_URL`) · `npm run import-data` (needs sibling clones + ffmpeg).
+`npm run dev` · `npm test` · `npm run typecheck` · `npm run build` · `npm run e2e` (needs a served build, `BASE_URL`) · `npm run import-data` (needs sibling clones `../ielts-prep`, `../ielts-ai-dataset` at the pinned commits + ffmpeg/ffprobe on PATH) · `npm run e2e:production` · `npx tsx scripts/report-coverage.ts`.
 Offline fallback (no npm registry): `node scripts/local/build.mjs` and `tsc -p scripts/local/tsconfig.local.json` — see `scripts/local/build.mjs` header.
 
 ## Definition of done for a change
