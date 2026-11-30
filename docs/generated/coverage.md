@@ -3,17 +3,17 @@
 
 | | Questions | With Vietnamese explanation | Coverage |
 |---|---:|---:|---:|
-| Reading | 591 | 187 | 31.6% |
-| Listening | 460 | 320 | 69.6% |
-| **All** | **1051** | **507** | **48.2%** |
+| Reading | 591 | 239 | 40.4% |
+| Listening | 460 | 330 | 71.7% |
+| **All** | **1051** | **569** | **54.1%** |
 
 ### Semantic audit labels
 
 | Label | Questions |
 |---|---:|
 | corrected | 8 |
-| needs_review (unlabelled) | 544 |
-| reviewed | 499 |
+| needs_review (unlabelled) | 482 |
+| reviewed | 561 |
 
 ### Reading by format and difficulty
 
@@ -21,10 +21,10 @@
 |---|---:|---:|---:|---:|
 | Academic easy | 118 | 118 | 100.0% | 118 (100.0%) |
 | Academic hard | 126 | 0 | 0.0% | 0 (0.0%) |
-| Academic medium | 160 | 0 | 0.0% | 0 (0.0%) |
+| Academic medium | 160 | 26 | 16.3% | 26 (16.3%) |
 | GT easy | 69 | 69 | 100.0% | 69 (100.0%) |
 | GT hard | 52 | 0 | 0.0% | 0 (0.0%) |
-| GT medium | 66 | 0 | 0.0% | 0 (0.0%) |
+| GT medium | 66 | 26 | 39.4% | 26 (39.4%) |
 
 ### Listening by part and audio source
 
@@ -33,12 +33,12 @@
 | Part 1 (browser speech) | 90 | 90 | 100.0% | 90 (100.0%) |
 | Part 1 (MP3 band 8) | 20 | 20 | 100.0% | 20 (100.0%) |
 | Part 1 (MP3 Kokoro) | 20 | 20 | 100.0% | 20 (100.0%) |
-| Part 2 (browser speech) | 115 | 115 | 100.0% | 115 (100.0%) |
+| Part 2 (browser speech) | 105 | 105 | 100.0% | 105 (100.0%) |
 | Part 2 (MP3 band 8) | 5 | 5 | 100.0% | 5 (100.0%) |
-| Part 2 (MP3 Kokoro) | 10 | 10 | 100.0% | 10 (100.0%) |
-| Part 3 (browser speech) | 60 | 50 | 83.3% | 50 (83.3%) |
+| Part 2 (MP3 Kokoro) | 20 | 20 | 100.0% | 20 (100.0%) |
+| Part 3 (browser speech) | 50 | 50 | 100.0% | 50 (100.0%) |
 | Part 3 (MP3 band 8) | 10 | 0 | 0.0% | 0 (0.0%) |
-| Part 3 (MP3 Kokoro) | 10 | 10 | 100.0% | 10 (100.0%) |
+| Part 3 (MP3 Kokoro) | 20 | 20 | 100.0% | 20 (100.0%) |
 | Part 4 (browser speech) | 100 | 0 | 0.0% | 0 (0.0%) |
 | Part 4 (MP3 band 8) | 10 | 0 | 0.0% | 0 (0.0%) |
 | Part 4 (MP3 Kokoro) | 10 | 0 | 0.0% | 0 (0.0%) |
@@ -49,18 +49,18 @@
 |---|---:|---:|---:|---:|
 | diagram_labelling | 4 | 0 | 0.0% | 0 (0.0%) |
 | flow_chart_completion | 16 | 0 | 0.0% | 0 (0.0%) |
-| matching_features | 29 | 0 | 0.0% | 0 (0.0%) |
-| matching_headings | 61 | 29 | 47.5% | 29 (47.5%) |
-| matching_information | 69 | 34 | 49.3% | 34 (49.3%) |
+| matching_features | 29 | 5 | 17.2% | 5 (17.2%) |
+| matching_headings | 61 | 36 | 59.0% | 36 (59.0%) |
+| matching_information | 69 | 39 | 56.5% | 39 (56.5%) |
 | matching_sentence_endings | 21 | 0 | 0.0% | 0 (0.0%) |
-| multiple_choice | 47 | 0 | 0.0% | 0 (0.0%) |
-| note_completion | 37 | 16 | 43.2% | 16 (43.2%) |
-| sentence_completion | 58 | 19 | 32.8% | 19 (32.8%) |
+| multiple_choice | 47 | 6 | 12.8% | 6 (12.8%) |
+| note_completion | 37 | 24 | 64.9% | 24 (64.9%) |
+| sentence_completion | 58 | 23 | 39.7% | 23 (39.7%) |
 | short_answer | 44 | 26 | 59.1% | 26 (59.1%) |
-| summary_completion | 18 | 0 | 0.0% | 0 (0.0%) |
+| summary_completion | 18 | 4 | 22.2% | 4 (22.2%) |
 | summary_completion_bank | 24 | 0 | 0.0% | 0 (0.0%) |
-| table_completion | 32 | 12 | 37.5% | 12 (37.5%) |
-| true_false_not_given | 80 | 51 | 63.7% | 51 (63.7%) |
+| table_completion | 32 | 20 | 62.5% | 20 (62.5%) |
+| true_false_not_given | 80 | 56 | 70.0% | 56 (70.0%) |
 | yes_no_not_given | 51 | 0 | 0.0% | 0 (0.0%) |
 
 ### Listening by question type
@@ -69,10 +69,10 @@
 |---|---:|---:|---:|---:|
 | form_completion | 66 | 66 | 100.0% | 66 (100.0%) |
 | map_labelling | 20 | 20 | 100.0% | 20 (100.0%) |
-| matching | 50 | 45 | 90.0% | 45 (90.0%) |
-| multiple_choice | 80 | 67 | 83.8% | 67 (83.8%) |
+| matching | 50 | 50 | 100.0% | 50 (100.0%) |
+| multiple_choice | 80 | 70 | 87.5% | 70 (87.5%) |
 | note_completion | 133 | 55 | 41.4% | 55 (41.4%) |
-| sentence_completion | 76 | 40 | 52.6% | 40 (52.6%) |
+| sentence_completion | 76 | 42 | 55.3% | 42 (55.3%) |
 | short_answer | 8 | 8 | 100.0% | 8 (100.0%) |
 | table_completion | 27 | 19 | 70.4% | 19 (70.4%) |
 
@@ -87,7 +87,7 @@
 | Listening: lt_04 | 40 | 30 | 75.0% | 30 (75.0%) |
 | Listening: lt_05 | 40 | 30 | 75.0% | 30 (75.0%) |
 | Listening: lt_06 | 40 | 30 | 75.0% | 30 (75.0%) |
-| Listening: lt_07 | 40 | 20 | 50.0% | 20 (50.0%) |
+| Listening: lt_07 | 40 | 30 | 75.0% | 30 (75.0%) |
 | Listening: lt_test_1 | 40 | 30 | 75.0% | 30 (75.0%) |
 | Listening: single-ls_08_p1 | 10 | 10 | 100.0% | 10 (100.0%) |
 | Listening: single-ls_08_p4 | 10 | 0 | 0.0% | 0 (0.0%) |
@@ -110,10 +110,10 @@
 | Reading: rt_ac_bh_02 | 40 | 13 | 32.5% | 13 (32.5%) |
 | Reading: rt_ac_sh_01 | 40 | 13 | 32.5% | 13 (32.5%) |
 | Reading: rt_ac_sh_02 | 40 | 13 | 32.5% | 13 (32.5%) |
-| Reading: rt_academic_1 | 40 | 13 | 32.5% | 13 (32.5%) |
-| Reading: rt_academic_2 | 40 | 13 | 32.5% | 13 (32.5%) |
-| Reading: rt_gt_01 | 40 | 14 | 35.0% | 14 (35.0%) |
-| Reading: rt_gt_02 | 40 | 14 | 35.0% | 14 (35.0%) |
+| Reading: rt_academic_1 | 40 | 26 | 65.0% | 26 (65.0%) |
+| Reading: rt_academic_2 | 40 | 26 | 65.0% | 26 (65.0%) |
+| Reading: rt_gt_01 | 40 | 27 | 67.5% | 27 (67.5%) |
+| Reading: rt_gt_02 | 40 | 27 | 67.5% | 27 (67.5%) |
 | Reading: rt_gt_03 | 39 | 13 | 33.3% | 13 (33.3%) |
 | Reading: rt_gt_04 | 40 | 14 | 35.0% | 14 (35.0%) |
 | Reading: standalone | 112 | 28 | 25.0% | 28 (25.0%) |

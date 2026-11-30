@@ -140,7 +140,7 @@ function ListeningSession({ test, parts, mode, mockId, refId, title, back }: { t
   const [confirm, setConfirm] = useState(false);
   const questions = useMemo(() => parts.flatMap((p) => p.groups.flatMap((g) => g.questions)), [parts]);
   const remaining = useCountdown(sess.deadline, () => { if (!result) submit(); });
-  const needsSpeech = parts.some((p) => p.audio.kind === 'speech');
+  const needsSpeech = parts.some((p) => p.audio.kind === 'speech') || query.get('audio') === 'speech';
 
   function submit() {
     const score = gradeAll(questions, sess.answers);

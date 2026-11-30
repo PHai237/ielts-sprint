@@ -131,7 +131,7 @@ await step('listening (file audio): player loads the MP3 and plays in practice m
   await page.waitForFunction(() => document.querySelector('audio')?.currentTime > 0.5, null, { timeout: 10000 });
   assert(await page.getByText('Synthetic practice audio (TTS)').isVisible(), 'synthetic label');
 });
-await step('listening mock (speech): play-once controls, no transcript before submit, band after', async () => {
+await step('listening mock (MP3 or speech): play-once controls, no transcript before submit, band after', async () => {
   await page.goto(url('/listening/lt_test_1?mode=mock'));
   await page.getByRole('button', { name: 'Bắt đầu' }).click();
   assert(await page.getByRole('button', { name: 'Bắt đầu nghe' }).isVisible(), 'single play button');
@@ -292,7 +292,7 @@ await step('listening without Web Speech API degrades gracefully', async () => {
   await onboard(p3);
   await p3.goto(url('/listening'));
   await p3.waitForSelector('text=Trình duyệt này không có giọng đọc');
-  await p3.goto(url('/listening/lt_test_1?mode=mock'));
+  await p3.goto(url('/listening/lt_test_1?mode=mock&audio=speech'));
   assert(await p3.getByRole('button', { name: 'Bắt đầu' }).isDisabled(), 'speech mock disabled');
   assert(p3.errors.length === 0, p3.errors.join(' | '));
   await c3.close();
