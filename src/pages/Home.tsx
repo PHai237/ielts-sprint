@@ -6,6 +6,7 @@ import { buildPlan, countdown, currentDay, examTimestamp, formatVnDate, isTaskDo
 import { skillSummaries, weaknesses } from '../lib/progress';
 import { qtypeVi } from '../lib/qtypes';
 import { Link } from '../lib/router';
+import { RESOURCES, resourceById, type Resource } from '../content/resources';
 import { setState, useAppState } from '../lib/store';
 import type { State } from '../lib/storage';
 import { SKILL_VI } from './Mistakes';
@@ -125,6 +126,7 @@ function TaskRow({ day, t, state }: { day: PlanDay; t: PlanDay['tasks'][number];
       <div className="min-w-0 flex-1">
         <Link to={t.route} className={cx('text-sm font-medium hover:text-indigo-700 dark:hover:text-indigo-300', done && 'text-slate-400 line-through')}>{t.title}</Link>
         {t.detail && <p className="text-xs text-slate-500">{t.detail}</p>}
+        {t.extras?.length ? <p className="mt-0.5 text-xs text-slate-500">Luyện thêm (ngoài, cần internet): {t.extras.map((id) => resourceById(id)).filter((r): r is Resource => !!r).map((r, i) => <span key={r.id}>{i > 0 && ' · '}<a className="underline" href={r.url} target="_blank" rel="noreferrer">{r.title}</a></span>)}</p> : null}
       </div>
       {t.adaptive && <Badge tone="amber">ưu tiên</Badge>}
       {t.minutes > 0 && <span className="shrink-0 text-xs tabular-nums text-slate-500">{t.minutes}′</span>}
@@ -211,6 +213,21 @@ export function SourcesPage() {
           <a key={l.url} href={l.url} target="_blank" rel="noreferrer" className="card block p-4 hover:border-indigo-300 dark:hover:border-indigo-700">
             <p className="flex items-center gap-1 font-medium text-indigo-700 dark:text-indigo-300">{l.title}<ExternalLink className="h-3.5 w-3.5" /></p>
             <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">{l.note}</p>
+          </a>
+        ))}
+      </div>
+      <h2 className="mb-2 mt-8 text-lg font-semibold">Bài luyện nghe bổ sung đã chọn lọc ({RESOURCES.length})</h2>
+      <Notice className="mb-3">Chỉ là link và mô tả do dự án viết; không sao chép audio hay đề. Mục tiêu bài được gợi ý từ tiêu đề/mô tả trên trang, chưa nghe từng bài. Mức CEFR (A2, B1…) là nhãn của nhà cung cấp, <b>không</b> tương đương một band IELTS cố định. Bài chưa xác minh được ghi rõ.</Notice>
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+        {RESOURCES.map((r) => (
+          <a key={r.id} href={r.url} target="_blank" rel="noreferrer" className="card block p-4 text-sm hover:border-indigo-300 dark:hover:border-indigo-700">
+            <p className="flex items-center gap-1 font-medium text-indigo-700 dark:text-indigo-300">{r.title}<ExternalLink className="h-3.5 w-3.5" /></p>
+            <p className="mt-1 flex flex-wrap gap-1"><Badge tone={r.kind === 'official' ? 'green' : 'slate'}>{r.kind === 'official' ? 'chính thống' : 'bổ trợ ESL'}</Badge><Badge>{r.provider}</Badge><Badge>{r.level}</Badge>{r.minutes ? <Badge>~{r.minutes} phút</Badge> : null}<Badge>{r.audio === true ? 'có audio' : r.audio === false ? 'không audio' : 'audio: chưa xác nhận'}</Badge><Badge>{r.vietnamese ? 'có tiếng Việt' : 'không có lời giải tiếng Việt'}</Badge></p>
+            <p className="mt-2"><b>Mục tiêu:</b> {r.goalVi}</p>
+            <p className="mt-1 text-slate-600 dark:text-slate-400"><b>Vì sao hợp:</b> {r.whyVi}</p>
+            <p className="mt-1 text-xs text-slate-500"><b>Truy cập:</b> {r.access}</p>
+            <p className="text-xs text-slate-500"><b>Bản quyền:</b> {r.reuse}</p>
+            <p className="text-xs text-slate-500"><b>Đã kiểm tra:</b> {r.check}</p>
           </a>
         ))}
       </div>

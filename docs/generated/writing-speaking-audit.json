@@ -1,0 +1,240 @@
+{
+ "summary": {
+  "writingPrompts": 102,
+  "writingModels": 204,
+  "task1NumbersChecked": 872,
+  "speakingSets": 108,
+  "speakingPart2Models": 128,
+  "issues": 45,
+  "byKind": {
+   "number-not-in-chart": 45
+  }
+ },
+ "issues": [
+  {
+   "id": "wp_core_ac1_pie_council_budget",
+   "kind": "number-not-in-chart",
+   "detail": "band 7: \"72\" not in chart data (derived figure or invented)"
+  },
+  {
+   "id": "wp_core_ac1_pie_council_budget",
+   "kind": "number-not-in-chart",
+   "detail": "band 7: \"28\" not in chart data (derived figure or invented)"
+  },
+  {
+   "id": "wp_a1_04_line_subject_enrolments",
+   "kind": "number-not-in-chart",
+   "detail": "band 7: \"2011\" not in chart data (derived figure or invented)"
+  },
+  {
+   "id": "wp_a1_05_line_library_museum_visits",
+   "kind": "number-not-in-chart",
+   "detail": "band 7: \"2021\" not in chart data (derived figure or invented)"
+  },
+  {
+   "id": "wp_a1_07_line_telephone_broadband",
+   "kind": "number-not-in-chart",
+   "detail": "band 6: \"2003\" not in chart data (derived figure or invented)"
+  },
+  {
+   "id": "wp_a1_07_line_telephone_broadband",
+   "kind": "number-not-in-chart",
+   "detail": "band 7: \"2003\" not in chart data (derived figure or invented)"
+  },
+  {
+   "id": "wp_a1_07_line_telephone_broadband",
+   "kind": "number-not-in-chart",
+   "detail": "band 7: \"2014\" not in chart data (derived figure or invented)"
+  },
+  {
+   "id": "wp_a1_08_grouped_bar_device_ownership",
+   "kind": "number-not-in-chart",
+   "detail": "band 7: \"48\" not in chart data (derived figure or invented)"
+  },
+  {
+   "id": "wp_a1_10_grouped_bar_unpaid_household_work",
+   "kind": "number-not-in-chart",
+   "detail": "band 6: \"25\" not in chart data (derived figure or invented)"
+  },
+  {
+   "id": "wp_a1_10_grouped_bar_unpaid_household_work",
+   "kind": "number-not-in-chart",
+   "detail": "band 6: \"39\" not in chart data (derived figure or invented)"
+  },
+  {
+   "id": "wp_a1_10_grouped_bar_unpaid_household_work",
+   "kind": "number-not-in-chart",
+   "detail": "band 6: \"40\" not in chart data (derived figure or invented)"
+  },
+  {
+   "id": "wp_a1_10_grouped_bar_unpaid_household_work",
+   "kind": "number-not-in-chart",
+   "detail": "band 6: \"59\" not in chart data (derived figure or invented)"
+  },
+  {
+   "id": "wp_a1_10_grouped_bar_unpaid_household_work",
+   "kind": "number-not-in-chart",
+   "detail": "band 6: \"60\" not in chart data (derived figure or invented)"
+  },
+  {
+   "id": "wp_a1_10_grouped_bar_unpaid_household_work",
+   "kind": "number-not-in-chart",
+   "detail": "band 6: \"25\" not in chart data (derived figure or invented)"
+  },
+  {
+   "id": "wp_a1_10_grouped_bar_unpaid_household_work",
+   "kind": "number-not-in-chart",
+   "detail": "band 6: \"39\" not in chart data (derived figure or invented)"
+  },
+  {
+   "id": "wp_a1_10_grouped_bar_unpaid_household_work",
+   "kind": "number-not-in-chart",
+   "detail": "band 6: \"40\" not in chart data (derived figure or invented)"
+  },
+  {
+   "id": "wp_a1_10_grouped_bar_unpaid_household_work",
+   "kind": "number-not-in-chart",
+   "detail": "band 6: \"59\" not in chart data (derived figure or invented)"
+  },
+  {
+   "id": "wp_a1_10_grouped_bar_unpaid_household_work",
+   "kind": "number-not-in-chart",
+   "detail": "band 7: \"25\" not in chart data (derived figure or invented)"
+  },
+  {
+   "id": "wp_a1_10_grouped_bar_unpaid_household_work",
+   "kind": "number-not-in-chart",
+   "detail": "band 7: \"39\" not in chart data (derived figure or invented)"
+  },
+  {
+   "id": "wp_a1_12_stacked_bar_household_energy_use",
+   "kind": "number-not-in-chart",
+   "detail": "band 6: \"21\" not in chart data (derived figure or invented)"
+  },
+  {
+   "id": "wp_a1_12_stacked_bar_household_energy_use",
+   "kind": "number-not-in-chart",
+   "detail": "band 7: \"21\" not in chart data (derived figure or invented)"
+  },
+  {
+   "id": "wp_a1_15_pie_news_sources_by_age",
+   "kind": "number-not-in-chart",
+   "detail": "band 6: \"18\" not in chart data (derived figure or invented)"
+  },
+  {
+   "id": "wp_a1_15_pie_news_sources_by_age",
+   "kind": "number-not-in-chart",
+   "detail": "band 6: \"29\" not in chart data (derived figure or invented)"
+  },
+  {
+   "id": "wp_a1_16_pie_overseas_student_origins",
+   "kind": "number-not-in-chart",
+   "detail": "band 7: \"53\" not in chart data (derived figure or invented)"
+  },
+  {
+   "id": "wp_a1_17_table_district_rent_commute",
+   "kind": "number-not-in-chart",
+   "detail": "band 6: \"480\" not in chart data (derived figure or invented)"
+  },
+  {
+   "id": "wp_a1_17_table_district_rent_commute",
+   "kind": "number-not-in-chart",
+   "detail": "band 6: \"480\" not in chart data (derived figure or invented)"
+  },
+  {
+   "id": "wp_a1_17_table_district_rent_commute",
+   "kind": "number-not-in-chart",
+   "detail": "band 6: \"320\" not in chart data (derived figure or invented)"
+  },
+  {
+   "id": "wp_a1_17_table_district_rent_commute",
+   "kind": "number-not-in-chart",
+   "detail": "band 6: \"180\" not in chart data (derived figure or invented)"
+  },
+  {
+   "id": "wp_a1_17_table_district_rent_commute",
+   "kind": "number-not-in-chart",
+   "detail": "band 7: \"480\" not in chart data (derived figure or invented)"
+  },
+  {
+   "id": "wp_a1_17_table_district_rent_commute",
+   "kind": "number-not-in-chart",
+   "detail": "band 7: \"320\" not in chart data (derived figure or invented)"
+  },
+  {
+   "id": "wp_a2_12_mixed_university_places",
+   "kind": "number-not-in-chart",
+   "detail": "band 6: \"600\" not in chart data (derived figure or invented)"
+  },
+  {
+   "id": "wp_a2_12_mixed_university_places",
+   "kind": "number-not-in-chart",
+   "detail": "band 6: \"600\" not in chart data (derived figure or invented)"
+  },
+  {
+   "id": "wp_a2_12_mixed_university_places",
+   "kind": "number-not-in-chart",
+   "detail": "band 6: \"500\" not in chart data (derived figure or invented)"
+  },
+  {
+   "id": "wp_a2_12_mixed_university_places",
+   "kind": "number-not-in-chart",
+   "detail": "band 6: \"400\" not in chart data (derived figure or invented)"
+  },
+  {
+   "id": "wp_a2_12_mixed_university_places",
+   "kind": "number-not-in-chart",
+   "detail": "band 6: \"700\" not in chart data (derived figure or invented)"
+  },
+  {
+   "id": "wp_a2_12_mixed_university_places",
+   "kind": "number-not-in-chart",
+   "detail": "band 6: \"500\" not in chart data (derived figure or invented)"
+  },
+  {
+   "id": "wp_a2_12_mixed_university_places",
+   "kind": "number-not-in-chart",
+   "detail": "band 7: \"600\" not in chart data (derived figure or invented)"
+  },
+  {
+   "id": "wp_a2_12_mixed_university_places",
+   "kind": "number-not-in-chart",
+   "detail": "band 7: \"500\" not in chart data (derived figure or invented)"
+  },
+  {
+   "id": "wp_a2_12_mixed_university_places",
+   "kind": "number-not-in-chart",
+   "detail": "band 7: \"400\" not in chart data (derived figure or invented)"
+  },
+  {
+   "id": "wp_a2_12_mixed_university_places",
+   "kind": "number-not-in-chart",
+   "detail": "band 7: \"100\" not in chart data (derived figure or invented)"
+  },
+  {
+   "id": "wp_a2_12_mixed_university_places",
+   "kind": "number-not-in-chart",
+   "detail": "band 7: \"700\" not in chart data (derived figure or invented)"
+  },
+  {
+   "id": "wp_a2_12_mixed_university_places",
+   "kind": "number-not-in-chart",
+   "detail": "band 7: \"500\" not in chart data (derived figure or invented)"
+  },
+  {
+   "id": "wp_a2_14_mixed_commuting_verdon",
+   "kind": "number-not-in-chart",
+   "detail": "band 6: \"2014\" not in chart data (derived figure or invented)"
+  },
+  {
+   "id": "wp_a2_14_mixed_commuting_verdon",
+   "kind": "number-not-in-chart",
+   "detail": "band 6: \"2014\" not in chart data (derived figure or invented)"
+  },
+  {
+   "id": "wp_a2_14_mixed_commuting_verdon",
+   "kind": "number-not-in-chart",
+   "detail": "band 7: \"2014\" not in chart data (derived figure or invented)"
+  }
+ ]
+}

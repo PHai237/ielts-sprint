@@ -37,6 +37,8 @@ export interface PlanTask {
   route: string;
   optional?: boolean;
   adaptive?: boolean;
+  /** ids from src/content/resources.ts: optional extra practice shown under the task */
+  extras?: string[];
   /** auto-complete when an attempt of this skill is recorded on the task's date */
   auto?: Skill;
 }
@@ -64,8 +66,8 @@ const TEMPLATES: Template[] = [
   {
     title: 'Listening & Reading cơ bản', focus: 'Nghe Part 1–2 (điền form, số, chính tả) và đọc tìm từ khóa',
     tasks: [
-      { title: 'Listening Part 1 (form/note completion)', detail: 'Chú ý chính tả, số, số ít/số nhiều', skill: 'listening', minutes: 30, route: '/listening?part=1', auto: 'listening' },
-      { title: 'Listening Part 2', skill: 'listening', minutes: 25, route: '/listening?part=2', auto: 'listening' },
+      { title: 'Listening Part 1 (form/note completion)', detail: 'Chú ý chính tả, số, số ít/số nhiều', skill: 'listening', minutes: 30, route: '/listening?part=1', auto: 'listening', extras: ['esl-hotel', 'bc-a2-leaving-message'] },
+      { title: 'Listening Part 2', skill: 'listening', minutes: 25, route: '/listening?part=2', auto: 'listening', extras: ['bc-a2-transport', 'bc-b1-weather'] },
       { title: 'Reading: 1 bài dễ (TRUE/FALSE/NOT GIVEN, điền từ)', skill: 'reading', minutes: 30, route: '/reading?level=easy', auto: 'reading' },
       { title: 'Ngữ pháp: số nhiều, mạo từ, hòa hợp chủ–vị', skill: 'grammar', minutes: 25, route: '/grammar', auto: 'grammar' },
       { title: 'Từ vựng: flashcard + trắc nghiệm', skill: 'vocab', minutes: 20, route: '/vocab', auto: 'vocab', optional: true },
@@ -89,7 +91,7 @@ const TEMPLATES: Template[] = [
       { title: 'Speaking Part 2: cue card (1 phút chuẩn bị, 2 phút nói)', skill: 'speaking', minutes: 25, route: '/speaking', auto: 'speaking' },
       { title: 'Speaking Part 3: 4–5 câu thảo luận', skill: 'speaking', minutes: 20, route: '/speaking', optional: true },
       { title: 'Writing Task 1: viết 1 bài 20 phút + tự chấm', skill: 'writing', minutes: 40, route: '/writing?task=task1', auto: 'writing' },
-      { title: 'Listening Part 3', skill: 'listening', minutes: 25, route: '/listening?part=3', auto: 'listening', optional: true },
+      { title: 'Listening Part 3', skill: 'listening', minutes: 25, route: '/listening?part=3', auto: 'listening', optional: true, extras: ['bc-b1-worklife'] },
       { title: 'Từ vựng ôn lại', skill: 'vocab', minutes: 15, route: '/vocab', optional: true },
     ],
   },

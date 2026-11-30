@@ -130,3 +130,20 @@ describe('dataset regeneration', { skip: !existsSync(join(ROOT, '../ielts-prep')
     for (const f of ['reading.json', 'writing.json', 'speaking.json', 'vocab.json', 'grammar.json']) assert.equal(readFileSync(join(out, 'data', f), 'utf8'), readFileSync(join(ROOT, 'public/data', f), 'utf8'), f);
   });
 });
+
+describe('curated resources', () => {
+  it('are links only, https, unique, 15-25 items, every plan extra exists', async () => {
+    const { RESOURCES, resourceById } = await import('../src/content/resources');
+    assert.ok(RESOURCES.length >= 15 && RESOURCES.length <= 25, String(RESOURCES.length));
+    assert.equal(new Set(RESOURCES.map((r) => r.url)).size, RESOURCES.length);
+    for (const r of RESOURCES) {
+      assert.match(r.url, /^https:\/\//, r.id);
+      assert.ok(r.goalVi.length > 20 && r.whyVi.length > 20 && r.check.length > 10 && r.reuse.length > 10, r.id);
+    }
+    const { buildPlan } = await import('../src/lib/plan');
+    const plan = buildPlan(emptyState());
+    const extras = plan.flatMap((d) => d.tasks.flatMap((t) => t.extras ?? []));
+    assert.ok(extras.length >= 4);
+    for (const id of extras) assert.ok(resourceById(id), id);
+  });
+});
