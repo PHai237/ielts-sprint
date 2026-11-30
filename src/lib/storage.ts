@@ -46,6 +46,8 @@ export interface Mistake {
   correct: string[];
   diagnoses: DiagnosisCode[];
   explanation?: string;
+  /** Vietnamese explanation snapshot (AI-assisted), when the question had one */
+  explanationVi?: string;
   count: number;
   firstAt: number;
   lastAt: number;
@@ -150,7 +152,7 @@ const StateFile = z.object({
     mistakes: z.record(z.string(), z.object({
       id: z.string(), skill, qtype: z.string(), refId: z.string(), prompt: z.string(), given: z.string(), correct: z.array(z.string()),
       diagnoses: z.array(z.enum(['empty', 'over_limit', 'plural', 'spelling', 'article', 'number_format', 'wrong_choice', 'wrong'])),
-      explanation: z.string().optional(), count: finite.int().nonnegative(), firstAt: finite, lastAt: finite, status: z.enum(['open', 'fixed']),
+      explanation: z.string().optional(), explanationVi: z.string().optional(), count: finite.int().nonnegative(), firstAt: finite, lastAt: finite, status: z.enum(['open', 'fixed']),
     })),
     inProgress: z.record(z.string(), z.object({ key: z.string(), route: z.string(), title: z.string(), answers: strings, flags: z.array(z.string()), deadline: finite.optional(), startedAt: finite, extra: z.record(z.string(), z.unknown()).optional() })).optional(),
     writing: z.record(z.string(), z.object({ text: z.string(), updatedAt: finite, checks, secondsUsed: finite.nonnegative() })).optional(),

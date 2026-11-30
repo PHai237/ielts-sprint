@@ -147,9 +147,21 @@ function ReviewBlock({ q, res, explainLang, onEvidence, cue }: { q: Question; re
     return o && o.text !== o.key ? `${a} (${o.text})` : a;
   });
   const wrongChoices = q.format === 'choice' ? (q.distractors ?? []).filter((d) => !q.accepted.includes(d.key)) : [];
+  const viWrong = q.format === 'choice' ? (q.vi?.distractors ?? []).filter((d) => !q.accepted.includes(d.key)) : [];
+  const v = q.vi;
   const vi = (
     <div className="space-y-1">
       {!res.correct && res.diagnoses.map((d) => <p key={d} className="text-rose-700 dark:text-rose-300">• {DIAGNOSIS_VI[d]}</p>)}
+      {v && (
+        <div className="space-y-1.5 rounded-md border border-indigo-200 bg-indigo-50/60 p-2 dark:border-indigo-900 dark:bg-indigo-950/30">
+          <p>{v.explanation}</p>
+          {v.evidenceMeaning && <p><b>Nghĩa của bằng chứng:</b> {v.evidenceMeaning}</p>}
+          {v.keywords?.length ? <ul className="list-disc pl-5">{v.keywords.map((k) => <li key={k.en}><b>{k.en}</b>: {k.vi}</li>)}</ul> : null}
+          {v.trap && <p><b>Bẫy:</b> {v.trap}</p>}
+          {v.tip && <p><b>Mẹo:</b> {v.tip}</p>}
+          <p className="text-[11px] text-slate-500">Lời giải tiếng Việt do AI hỗ trợ biên soạn, không phải bản chữa chính thức.</p>
+        </div>
+      )}
       {q.anchors?.length ? <p>Thông tin nằm ở <b>đoạn {q.anchors.join(', ')}</b>.</p> : null}
       {q.evidence && <p>Câu chứa đáp án: <q className="italic">{q.evidence}</q></p>}
       {cue && <p>Nghe ở câu thoại: <q className="italic">{cue}</q></p>}
@@ -170,10 +182,11 @@ function ReviewBlock({ q, res, explainLang, onEvidence, cue }: { q: Question; re
       </p>
       {explainLang === 'vi' ? vi : en}
       {explainLang === 'vi' ? en && <details><summary className="cursor-pointer text-xs font-medium text-slate-500">Giải thích chi tiết từ nguồn (tiếng Anh)</summary><div className="mt-1">{en}</div></details> : <details><summary className="cursor-pointer text-xs font-medium text-slate-500">Tóm tắt tiếng Việt</summary><div className="mt-1">{vi}</div></details>}
-      {wrongChoices.length > 0 && (
+      {(viWrong.length > 0 || wrongChoices.length > 0) && (
         <details>
           <summary className="cursor-pointer text-xs font-medium text-slate-500">Vì sao các phương án khác sai</summary>
-          <ul className="mt-1 space-y-1">{wrongChoices.map((d) => <li key={d.key}><b>{d.key}:</b> {d.whyWrong}</li>)}</ul>
+          {viWrong.length > 0 && <ul className="mt-1 space-y-1">{viWrong.map((d) => <li key={d.key}><b>{d.key}:</b> {d.why}</li>)}</ul>}
+          {wrongChoices.length > 0 && <ul className={viWrong.length ? 'mt-2 space-y-1 text-slate-500' : 'mt-1 space-y-1'}>{viWrong.length > 0 && <li className="text-xs">Bản gốc tiếng Anh:</li>}{wrongChoices.map((d) => <li key={d.key}><b>{d.key}:</b> {d.whyWrong}</li>)}</ul>}
         </details>
       )}
       {onEvidence && q.evidence && <button className="btn btn-outline px-2 py-1 text-xs" onClick={() => onEvidence(q)}>Xem bằng chứng trong bài</button>}

@@ -25,6 +25,29 @@ export const WordLimit = z.object({
 });
 export type WordLimit = z.infer<typeof WordLimit>;
 
+/**
+ * Vietnamese explanation for one question (sidecar content, scripts/content/vi/**). Optional and additive:
+ * the English source fields stay untouched next to it. Always AI-assisted, never an official explanation.
+ */
+export const QuestionVi = z.object({
+  /** why the key is correct, in Vietnamese, tied to the actual passage / transcript wording */
+  explanation: z.string().min(40),
+  /** Vietnamese meaning of the evidence sentence */
+  evidenceMeaning: z.string().optional(),
+  /** keyword / paraphrase pairs: en = wording in the question or text, vi = meaning */
+  keywords: z.array(z.object({ en: z.string(), vi: z.string() })).optional(),
+  trap: z.string().optional(),
+  /** why each wrong option is wrong (only options that were checked against the text) */
+  distractors: z.array(z.object({ key: z.string(), why: z.string() })).optional(),
+  tip: z.string().optional(),
+  provenance: z.literal('ai_assisted'),
+});
+export type QuestionVi = z.infer<typeof QuestionVi>;
+
+/** Semantic review state of one item. No label = needs_review. Only reviewed/corrected feed diagnostic, plan and mock bands. */
+export const QuestionQuality = z.enum(['reviewed', 'needs_review', 'ambiguous', 'corrected', 'excluded']);
+export type QuestionQuality = z.infer<typeof QuestionQuality>;
+
 /** Answer formats: 'choice' = pick one key, 'text' = typed answer. */
 export const Question = z.object({
   id: z.string().min(1),
@@ -44,6 +67,9 @@ export const Question = z.object({
   /** listening: index into transcript lines where the answer is heard */
   cueLine: z.number().int().nonnegative().optional(),
   bandTarget: z.number().optional(),
+  vi: QuestionVi.optional(),
+  quality: QuestionQuality.optional(),
+  qualityNote: z.string().optional(),
 });
 export type Question = z.infer<typeof Question>;
 

@@ -80,7 +80,8 @@ function MistakeRow({ m }: { m: Mistake }) {
       <p className="mt-2 line-clamp-3 whitespace-pre-line">{m.prompt}</p>
       <p className="mt-1">Bạn: <span className="text-rose-700 dark:text-rose-300">{m.given || '(bỏ trống)'}</span> · Đúng: <b className="text-emerald-700 dark:text-emerald-300">{m.correct.join(' / ')}</b></p>
       {m.diagnoses.filter((d) => d !== 'wrong' && d !== 'wrong_choice').map((d) => <p key={d} className="text-xs text-rose-700 dark:text-rose-300">• {DIAGNOSIS_VI[d]}</p>)}
-      {m.explanation && <details className="mt-1"><summary className="cursor-pointer text-xs text-slate-500">Giải thích</summary><p className="mt-1 text-slate-600 dark:text-slate-400">{m.explanation}</p></details>}
+      {m.explanationVi && <details className="mt-1"><summary className="cursor-pointer text-xs text-slate-500">Giải thích tiếng Việt (AI hỗ trợ)</summary><p className="mt-1 text-slate-600 dark:text-slate-400">{m.explanationVi}</p></details>}
+      {m.explanation && <details className="mt-1"><summary className="cursor-pointer text-xs text-slate-500">{m.explanationVi ? 'Giải thích gốc (tiếng Anh)' : 'Giải thích'}</summary><p className="mt-1 text-slate-600 dark:text-slate-400">{m.explanation}</p></details>}
       {m.status === 'open' && <button className="btn btn-ghost mt-1 px-2 py-1 text-xs" onClick={() => setState((s) => ({ ...s, mistakes: { ...s.mistakes, [m.id]: { ...m, status: 'fixed' } } }))}><Check className="h-3.5 w-3.5" />Đánh dấu đã hiểu</button>}
     </div>
   );

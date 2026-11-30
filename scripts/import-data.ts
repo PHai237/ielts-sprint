@@ -22,6 +22,8 @@ import {
 import { normaliseAnswer, countWords, withinWordLimit } from '../src/lib/scoring';
 import { GRAMMAR_VI } from './content/grammar-vi';
 import { TOPIC_VI, VOCAB_VI } from './content/vocab-vi';
+import { ANSWER_FIXES, TRANSCRIPT_FIXES } from './content/answer-fixes';
+import { loadViOverlays } from './content/vi-loader';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Any = any;
@@ -69,6 +71,60 @@ function writeJson(rel: string, data: unknown) {
   const p = join(OUT, rel);
   mkdirSync(dirname(p), { recursive: true });
   writeFileSync(p, JSON.stringify(data));
+}
+
+/* ------------------------------------------------------------------ sidecar overlays (Vietnamese explanations, audit labels, answer fixes) */
+const VI = loadViOverlays();
+for (const e of VI.errors) warnings.push(`vi-sidecar: ${e}`);
+const usedOverlay = new Set<string>();
+const ONES = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'];
+const TENS = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
+/** British number words for 0-999 (all accepted spellings), e.g. 120 -> "one hundred and twenty" / "one hundred twenty". */
+function numberWords(n: number): string[] {
+  const below100 = (x: number) => (x < 20 ? ONES[x]! : `${TENS[Math.floor(x / 10)]}${x % 10 ? `-${ONES[x % 10]}` : ''}`);
+  if (n < 100) return [below100(n)];
+  const h = `${ONES[Math.floor(n / 100)]} hundred`;
+  return n % 100 === 0 ? [h] : [`${h} and ${below100(n % 100)}`, `${h} ${below100(n % 100)}`];
+}
+let numberVariantsAdded = 0;
+/** A bare integer key also accepts its spelled-out form (IELTS accepts numerals or words); never fuzzy. */
+function withNumberWords(q: Question): void {
+  if (q.format !== 'text') return;
+  const extra: string[] = [];
+  for (const a of q.accepted) {
+    if (!/^\d{1,3}$/.test(a)) continue;
+    for (const w of numberWords(Number(a))) if (!q.accepted.some((x) => norm(x) === norm(w)) && withinWordLimit(w, q.wordLimit)) extra.push(w);
+  }
+  if (extra.length) { q.accepted = [...q.accepted, ...extra]; numberVariantsAdded += extra.length; }
+}
+/**
+ * Merges scripts/content/vi/** and scripts/content/answer-fixes.ts into the freshly built question groups.
+ * Questions labelled `excluded` are dropped from the dataset and listed in the manifest with the audit note.
+ */
+function applyOverlay(groups: QuestionGroup[], where: string): QuestionGroup[] {
+  const out: QuestionGroup[] = [];
+  for (const g of groups) {
+    const qs: Question[] = [];
+    for (const q of g.questions) {
+      const fix = ANSWER_FIXES[q.id];
+      const o = VI.overlays.get(q.id);
+      if (o) usedOverlay.add(q.id);
+      withNumberWords(q);
+      if (fix) {
+        usedOverlay.add(`fix:${q.id}`);
+        if (fix.accepted) q.accepted = fix.accepted;
+        if (fix.prompt) q.prompt = fix.prompt;
+        q.quality = 'corrected';
+        q.qualityNote = `${fix.reason} Evidence: ${fix.evidence}`;
+      }
+      if (o?.quality && !fix) { q.quality = o.quality; if (o.qualityNote) q.qualityNote = o.qualityNote; }
+      if (o?.vi) q.vi = o.vi;
+      if (q.quality === 'excluded') { exclude(`${where}#${q.id}`, `semantic audit: ${q.qualityNote ?? 'excluded'}`); continue; }
+      qs.push(q);
+    }
+    if (qs.length) out.push({ ...g, questions: qs });
+  }
+  return out;
 }
 
 function check<T>(schema: z.ZodType<T>, row: unknown, where: string): T | null {
@@ -187,7 +243,7 @@ for (const row of jsonl('reading_passages.jsonl')) {
     id: row.id, format: row.format, title: row.title, topic: cap(String(pj.topic ?? row.topic_id).replace(/^topic_/, '').replace(/_/g, ' ')),
     difficulty: pj.difficulty, bandTarget: row.band_target, wordCount: row.word_count,
     sections: pj.texts.map((t: Any) => ({ heading: t.heading ?? null, paragraphs: t.paragraphs.map((p: Any) => ({ id: p.id, text: p.text })) })),
-    groups, strategy: pj.question_groups[0]?.teaching?.strategy,
+    groups: applyOverlay(groups, where), strategy: pj.question_groups[0]?.teaching?.strategy,
     source: bSrc('content/core-en/data/reading_passages.jsonl', row.id === 'rp_gt_01_s1' ? 'Production review: clarified question 1 (explicit concession policy) and question 9 (permitted item, not drink type).' : undefined),
   }, where);
   if (passage) passages.push(passage);
@@ -215,6 +271,11 @@ for (const row of jsonl('listening_scripts.jsonl')) {
   if (row.id === 'ls_t1_p2') {
     s.questions.find((q: Any) => q.n === 13).prompt = 'Number of standard parking spaces since the extension (excluding accessible bays): ______';
     for (const line of s.lines) line.text = line.text.replace("nicest two hours of the week", "nicest three hours of the week");
+  }
+  for (const fx of TRANSCRIPT_FIXES[row.id] ?? []) {
+    const ln = s.lines[fx.line];
+    if (!ln || !String(ln.text).includes(fx.find)) throw new Error(`transcript fix for ${row.id} line ${fx.line} no longer matches the source`);
+    ln.text = String(ln.text).replace(fx.find, fx.replace);
   }
   const where = `listening:${row.id}`;
   const lines = s.lines.map((l: Any) => ({ speaker: l.speaker, text: l.text, ...(l.pause_after_ms ? { pauseMs: l.pause_after_ms } : {}) }));
@@ -261,7 +322,7 @@ for (const row of jsonl('listening_scripts.jsonl')) {
     id: row.id, part: row.part, title: s.title, scenario: s.scenario, bandTarget: s.target_band,
     audio: { kind: 'speech' },
     speakers: s.speakers.map((sp: Any) => ({ id: sp.id, name: sp.name, role: sp.role, accent: sp.accent })),
-    lines, groups, source: bSrc('content/core-en/data/listening_scripts.jsonl', `Script only; audio is produced by the browser speech engine.${row.id === 'ls_t1_p2' ? ' Production review: question 13 excludes accessible bays; corrected seven-to-ten interval to three hours.' : ''}`),
+    lines, groups: applyOverlay(groups, where), source: bSrc('content/core-en/data/listening_scripts.jsonl', `Script only; audio is produced by the browser speech engine.${row.id === 'ls_t1_p2' ? ' Production review: question 13 excludes accessible bays; corrected seven-to-ten interval to three hours.' : ''}`),
   }, where);
   if (part) listeningParts.push(part);
 }
@@ -339,7 +400,7 @@ function importAListening(manifestRel: string, slug: string, title: string) {
     const id = `${slug}-s${sec.section_number}`;
     const part = check(ListeningPart, {
       id, part: sec.section_number, title: sec.title, bandTarget: m.difficulty ? Number(m.difficulty) : undefined,
-      audio: { kind: 'file', src: audioRel, durationSec: Math.round(duration) }, speakers, lines, groups,
+      audio: { kind: 'file', src: audioRel, durationSec: Math.round(duration) }, speakers, lines, groups: applyOverlay(groups, where),
       source: aSrc(manifestRel, 'AI-generated script with synthetic (TTS) audio; audio re-encoded to 64 kbps mono.'),
     }, where);
     if (part) { listeningParts.push(part); partIds.push(id); }
@@ -514,6 +575,8 @@ const counts = {
   grammarPoints: grammar.length,
   grammarItems: grammar.reduce((n, g) => n + g.items.length, 0),
 };
+for (const id of VI.overlays.keys()) if (!usedOverlay.has(id)) warnings.push(`vi-sidecar: id ${id} matches no question in the dataset`);
+for (const id of Object.keys(ANSWER_FIXES)) if (!usedOverlay.has(`fix:${id}`)) warnings.push(`answer-fixes: id ${id} matches no question`);
 const manifest = Manifest.parse({
   schemaVersion: DATA_SCHEMA_VERSION, builtAt: new Date().toISOString(),
   sources: [
@@ -530,6 +593,7 @@ writeJson('data/speaking.json', speaking);
 writeJson('data/vocab.json', vocab);
 writeJson('data/grammar.json', grammar);
 
+console.log(`number-word variants added: ${numberVariantsAdded}`);
 console.log(JSON.stringify(counts, null, 2));
 console.log(`excluded: ${excluded.length}, warnings: ${warnings.length}, media copied: ${copiedMedia.size}`);
 const byReason = new Map<string, number>();

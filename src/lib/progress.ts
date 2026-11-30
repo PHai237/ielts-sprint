@@ -3,7 +3,7 @@ import type { GradeResult } from './scoring';
 import { type Attempt, type Mistake, type Skill, type State, uid } from './storage';
 
 export interface GradedItem {
-  q: Pick<Question, 'id' | 'qtype' | 'prompt' | 'accepted' | 'explanation' | 'options'>;
+  q: Pick<Question, 'id' | 'qtype' | 'prompt' | 'accepted' | 'explanation' | 'options'> & { vi?: Pick<NonNullable<Question['vi']>, 'explanation'> };
   result: GradeResult;
 }
 
@@ -49,6 +49,7 @@ export function recordAttempt(
         correct: correctDisplay(q),
         diagnoses: result.diagnoses,
         ...(q.explanation ? { explanation: q.explanation } : {}),
+        ...(q.vi?.explanation ? { explanationVi: q.vi.explanation } : {}),
         count: (prev?.count ?? 0) + 1,
         firstAt: prev?.firstAt ?? now,
         lastAt: now,
