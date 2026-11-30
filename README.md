@@ -6,6 +6,8 @@ Website ôn thi IELTS cấp tốc 6 ngày cho người Việt (mục tiêu 5.5�
 
 Học liệu: xem [docs/DATA_SOURCES.md](docs/DATA_SOURCES.md). Tình trạng & kết quả test: [docs/STATUS.md](docs/STATUS.md).
 
+**Nội dung v1.1:** lời giải tiếng Việt (do AI hỗ trợ) cho một phần câu Reading/Listening — mức phủ thật nằm ở [docs/LOCALIZATION_REPORT.md](docs/LOCALIZATION_REPORT.md); audio MP3 tổng hợp bằng Kokoro-82M cho các part đã render ([docs/AUDIO_GENERATION.md](docs/AUDIO_GENERATION.md)), phần còn lại dùng giọng đọc trình duyệt; kiểm định ngữ nghĩa và giới hạn: [docs/CONTENT_QUALITY_REPORT.md](docs/CONTENT_QUALITY_REPORT.md). Audio tổng hợp **không phải bản thu IELTS chính thức**.
+
 ## Chạy local
 
 Yêu cầu Node.js ≥ 20.

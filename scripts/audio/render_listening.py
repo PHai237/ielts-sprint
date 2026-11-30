@@ -39,7 +39,7 @@ def scope_ids(scope, data):
         ids += ['ls_t1_p1', 'ls_t1_p2']
     if scope in ('plan', 'all-speech'):
         # Part 1-2 of every four-part test and every single Part 1-2 practice part
-        ids += [pid for t in data['tests'] if t['audioKind'] == 'speech' for pid in t['partIds'] if parts[pid]['part'] in (1, 2)]
+        ids += [pid for t in data['tests'] if t['audioKind'] != 'file' for pid in t['partIds'] if parts[pid]['part'] in (1, 2)]
     if scope == 'all-speech':
         ids += [p['id'] for p in data['parts'] if p['audio']['kind'] == 'speech']
     seen, out = set(), []
