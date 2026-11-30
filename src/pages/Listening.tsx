@@ -133,6 +133,7 @@ export function ListeningSessionPage({ testId }: { testId: string }) {
 
 function ListeningSession({ test, parts, mode, mockId, refId, title, back }: { test: ListeningTest; parts: ListeningPart[]; mode: Attempt['mode']; mockId?: string; refId: string; title: string; back: string }) {
   const st = useAppState();
+  const { query } = useRoute();
   const exam = mode === 'mock';
   const sess = useSession(`listening:${refId}:${mode}${mockId ? `:${mockId}` : ''}`, { route: location.hash.slice(1), title: `Listening: ${title}` });
   const [result, setResult] = useState<SectionScore | null>(null);
@@ -183,7 +184,7 @@ function ListeningSession({ test, parts, mode, mockId, refId, title, back }: { t
     <FocusShell title={title} back={back} right={!result && remaining !== null && <TimerChip seconds={remaining} mode="down" label="Thời gian kiểm tra còn lại" />}>
       {!result && (
         <ListeningPlayer
-          parts={parts} exam={exam} extra={sess.extra} setExtra={sess.setExtra}
+          parts={parts} exam={exam} forceSpeech={query.get('audio') === 'speech'} extra={sess.extra} setExtra={sess.setExtra}
           onAllEnded={() => { if (exam) sess.startTimer(REVIEW_SEC); }}
         />
       )}
@@ -293,8 +294,8 @@ function Transcript({ part }: { part: ListeningPart }) {
 }
 
 /* ------------------------------------------------------------------ player */
-function ListeningPlayer({ parts, exam, extra, setExtra, onAllEnded }: {
-  parts: ListeningPart[]; exam: boolean; extra: Record<string, unknown>; setExtra: (p: Record<string, unknown>) => void; onAllEnded: () => void;
+function ListeningPlayer({ parts, exam, extra, setExtra, onAllEnded, forceSpeech }: {
+  parts: ListeningPart[]; exam: boolean; forceSpeech: boolean; extra: Record<string, unknown>; setExtra: (p: Record<string, unknown>) => void; onAllEnded: () => void;
 }) {
   const savedPart = Number(extra.partIndex ?? 0);
   const [partIndex, setPartIndex] = useState(Math.min(savedPart, parts.length - 1));
@@ -306,7 +307,10 @@ function ListeningPlayer({ parts, exam, extra, setExtra, onAllEnded }: {
   const [error, setError] = useState<string | null>(null);
   const finished = !!extra.finished;
   const started = !!extra.started;
+  const [fallback, setFallback] = useState<string[]>([]);
   const part = parts[partIndex]!;
+  /** MP3 parts fall back to the browser voice when forced (?audio=speech) or when the file cannot be loaded. */
+  const isSpeech = (q: ListeningPart) => q.audio.kind === 'speech' || forceSpeech || fallback.includes(q.id);
   const audioRef = useRef<HTMLAudioElement>(null);
   const playerRef = useRef<ScriptPlayer | null>(null);
   const lastSave = useRef(0);
@@ -331,7 +335,7 @@ function ListeningPlayer({ parts, exam, extra, setExtra, onAllEnded }: {
   function startPart(idx: number, fromLine: number, fromTime: number) {
     const p = parts[idx]!;
     setError(null);
-    if (p.audio.kind === 'speech') {
+    if (isSpeech(p)) {
       playerRef.current?.stop();
       const pl = new ScriptPlayer(p.lines, p.speakers, {
         rate, maxPauseMs: exam ? 30000 : 1200,
@@ -376,19 +380,19 @@ function ListeningPlayer({ parts, exam, extra, setExtra, onAllEnded }: {
 
   const toggle = () => {
     if (playing) {
-      if (part.audio.kind === 'speech') playerRef.current?.pause(); else audioRef.current?.pause();
+      if (isSpeech(part)) playerRef.current?.pause(); else audioRef.current?.pause();
       setPlaying(false);
       return;
     }
     if (!started) setExtra({ started: true });
-    if (part.audio.kind === 'speech') {
+    if (isSpeech(part)) {
       const position = playerRef.current ? playerRef.current.position : line;
       startPart(partIndex, position >= part.lines.length ? 0 : position, 0);
     }
     else startPart(partIndex, 0, time);
   };
   const back = () => {
-    if (part.audio.kind === 'speech') { const to = Math.max(0, line - 2); setLine(to); if (playing) startPart(partIndex, to, 0); else { playerRef.current?.stop(); playerRef.current = null; } setExtra({ line: to }); }
+    if (isSpeech(part)) { const to = Math.max(0, line - 2); setLine(to); if (playing) startPart(partIndex, to, 0); else { playerRef.current?.stop(); playerRef.current = null; } setExtra({ line: to }); }
     else if (audioRef.current) {
       const a = audioRef.current;
       const times = part.audio.kind === 'file' ? part.audio.lineTimes : undefined;
@@ -404,10 +408,10 @@ function ListeningPlayer({ parts, exam, extra, setExtra, onAllEnded }: {
     setPlaying(false); setPartIndex(i); setLine(0); setTime(0); setExtra({ partIndex: i, line: 0, time: 0 });
   };
 
-  const progress = part.audio.kind === 'speech' ? (line / Math.max(1, part.lines.length)) * 100 : duration ? (time / duration) * 100 : 0;
+  const progress = isSpeech(part) ? (line / Math.max(1, part.lines.length)) * 100 : duration ? (time / duration) * 100 : 0;
   return (
     <div className="card sticky top-14 z-20 mb-4 p-4">
-      {part.audio.kind === 'file' && (
+      {part.audio.kind === 'file' && !isSpeech(part) && (
         <audio
           ref={audioRef}
           src={asset(part.audio.src)}
@@ -425,7 +429,7 @@ function ListeningPlayer({ parts, exam, extra, setExtra, onAllEnded }: {
           }}
           onEnded={(e) => { if (!exam) { e.currentTarget.currentTime = 0; setTime(0); } setExtra({ time: 0 }); advance(); }}
           onPause={() => setPlaying(false)}
-          onError={() => setError('Không tải được file audio.')}
+          onError={() => { setFallback((f) => [...f, part.id]); setError('Không tải được file audio — đã chuyển sang giọng đọc của trình duyệt. Bấm Phát để nghe tiếp.'); setPlaying(false); }}
         />
       )}
       <div className="flex flex-wrap items-center gap-3">
@@ -437,7 +441,7 @@ function ListeningPlayer({ parts, exam, extra, setExtra, onAllEnded }: {
         ) : (
           <>
             <button className="btn btn-primary" onClick={toggle} aria-label={playing ? 'Tạm dừng' : 'Phát'}>{playing ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}{playing ? 'Tạm dừng' : 'Phát'}</button>
-            <button className="btn btn-outline" onClick={back} title={part.audio.kind === 'speech' || part.audio.lineTimes ? 'Lùi 2 câu thoại' : 'Lùi 10 giây'}><RotateCcw className="h-4 w-4" />{part.audio.kind === 'speech' || part.audio.lineTimes ? 'Lùi 2 câu' : '−10s'}</button>
+            <button className="btn btn-outline" onClick={back} title={isSpeech(part) || (part.audio.kind === 'file' && part.audio.lineTimes) ? 'Lùi 2 câu thoại' : 'Lùi 10 giây'}><RotateCcw className="h-4 w-4" />{isSpeech(part) || (part.audio.kind === 'file' && part.audio.lineTimes) ? 'Lùi 2 câu' : '−10s'}</button>
             <label className="flex items-center gap-1 text-sm">Tốc độ
               <select className="input w-auto py-1" value={rate} onChange={(e) => setRate(Number(e.target.value))}>
                 {[0.75, 0.9, 1, 1.1, 1.25].map((r) => <option key={r} value={r}>{r}×</option>)}
@@ -451,11 +455,11 @@ function ListeningPlayer({ parts, exam, extra, setExtra, onAllEnded }: {
           </>
         )}
         <span className="ml-auto text-xs tabular-nums text-slate-500">
-          {part.audio.kind === 'speech' ? `Câu thoại ${Math.min(line + 1, part.lines.length)}/${part.lines.length}` : `${formatClock(time)} / ${formatClock(duration || part.audio.durationSec)}`}
+          {isSpeech(part) ? `Câu thoại ${Math.min(line + 1, part.lines.length)}/${part.lines.length}` : `${formatClock(time)} / ${formatClock(duration || (part.audio.kind === 'file' ? part.audio.durationSec : 0))}`}
         </span>
       </div>
       <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800"><div className="h-full bg-indigo-600 dark:bg-indigo-400" style={{ width: `${progress}%` }} /></div>
-      <p className="mt-2 text-xs text-slate-500">{part.audio.kind === 'speech' ? 'Synthetic practice audio: giọng đọc máy của trình duyệt.' : part.audio.engine === 'kokoro' ? 'Synthetic practice audio (Kokoro-82M, tạo sẵn thành file MP3) — không phải bản thu IELTS chính thức.' : 'Synthetic practice audio (TTS) — không phải audio thi chính thức.'}{!exam && part.scenario ? ` Tình huống: ${part.scenario}` : ''}</p>
+      <p className="mt-2 text-xs text-slate-500">{isSpeech(part) ? 'Synthetic practice audio: giọng đọc máy của trình duyệt.' : part.audio.kind === 'file' && part.audio.engine === 'kokoro' ? 'Synthetic practice audio (Kokoro-82M, tạo sẵn thành file MP3) — không phải bản thu IELTS chính thức.' : 'Synthetic practice audio (TTS) — không phải audio thi chính thức.'}{!exam && part.scenario ? ` Tình huống: ${part.scenario}` : ''}</p>
       {error && <Notice tone="warn" className="mt-2">{error}</Notice>}
     </div>
   );

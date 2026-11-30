@@ -23,7 +23,7 @@ const listeningQs = listening.parts.flatMap((p) => qsOf(p.groups));
 const all = [...readingQs, ...listeningQs];
 
 /** Scope that MUST have a substantive Vietnamese explanation. Extend as more batches are written. */
-const PRIORITY_READING = ['rp_a1', 'rp_gt_01_s1', 'rp_b1', 'rp_gt_02_s1', 'rp_ac_bh_01_p1', 'rp_gt_03_s1', 'rp_ac_bh_02_p1', 'rp_gt_04_s1'];
+const PRIORITY_READING = ['rp_a1', 'rp_gt_01_s1', 'rp_b1', 'rp_gt_02_s1', 'rp_ac_bh_01_p1', 'rp_gt_03_s1', 'rp_ac_bh_02_p1', 'rp_gt_04_s1', 'rp_ac_08_p1', 'rp_ac_09_p1', 'rp_ac_sh_01_p1', 'rp_ac_sh_02_p1', 'rp_dx_pr01', 'rp_dx_pr07'];
 const PRIORITY_LISTENING = listening.parts
   .filter((p) => [1, 2].includes(p.part) && !p.id.startsWith('ls_dx_ta03') && !(p.id.startsWith('aid-') && !['aid-band8-test1-s1', 'aid-band8-test1-s2', 'aid-mock1-s1'].includes(p.id)))
   .map((p) => p.id);

@@ -103,6 +103,47 @@ try {
     await page.getByRole('button', { name: 'Phát', exact: true }).click();
     await page.waitForFunction(() => document.querySelector('audio')?.currentTime > 0.3);
   });
+  await check('Kokoro MP3: practice rewind by lines, exam question-reading hold, opt-in offline download', async () => {
+    const bank = JSON.parse(await readFile(resolve('public/data/listening.json'), 'utf8'));
+    const p1 = bank.parts.find(x => x.id === 'ls_t1_p1'), p2 = bank.parts.find(x => x.id === 'ls_t1_p2');
+    assert.equal(p1.audio.engine, 'kokoro');
+    // practice: play, jump into the middle, "Lùi 2 câu" lands exactly on a line start
+    await page.goto(`${base}#/listening/lt_test_1?part=1`);
+    await page.getByRole('button', { name: 'Bắt đầu', exact: true }).click();
+    await page.getByRole('button', { name: 'Phát', exact: true }).click();
+    await page.waitForFunction(() => document.querySelector('audio')?.currentTime > 0.3);
+    const target = p1.audio.lineTimes[20][0] + 0.5;
+    await page.evaluate(t => { document.querySelector('audio').currentTime = t; }, target);
+    await page.getByRole('button', { name: 'Lùi 2 câu', exact: true }).click();
+    const landed = await page.evaluate(() => document.querySelector('audio').currentTime);
+    assert.ok(p1.audio.lineTimes.some(([s]) => Math.abs(s - landed) < 0.05), `landed at ${landed}, not on a line start`);
+    assert.ok(landed < target - 1);
+    // exam: reaching the question-reading point pauses the audio and shows the countdown (audio is not skippable)
+    await page.goto(`${base}#/listening/lt_test_1?part=1&mode=mock`);
+    await page.getByRole('button', { name: 'Bắt đầu', exact: true }).click();
+    assert.equal(await page.getByText('Transcript ·', { exact: false }).count(), 0);
+    await page.getByRole('button', { name: 'Bắt đầu nghe', exact: true }).click();
+    await page.waitForFunction(() => document.querySelector('audio')?.currentTime > 0.3);
+    await page.evaluate(t => { document.querySelector('audio').currentTime = t; }, p1.audio.holds[0].at - 0.5);
+    await page.getByText(/Thời gian đọc câu hỏi — còn \d+ giây/).waitFor();
+    assert.equal(await page.evaluate(() => document.querySelector('audio').paused), true);
+    // offline copy: core MP3 is precached, the rest only after the learner asks for it
+    await page.goto(`${base}#/listening`);
+    await page.getByText('Đề luyện tập · MP3 tổng hợp').waitFor();
+    const before = await page.evaluate(async src => !!(await caches.match(new URL(src, document.baseURI).href)), p2.audio.src);
+    assert.equal(before, false, 'non-core Kokoro MP3 must not be precached');
+    const core = await page.evaluate(async src => !!(await caches.match(new URL(src, document.baseURI).href)), p1.audio.src);
+    assert.equal(core, true, 'core Kokoro MP3 precached');
+    await page.getByRole('button', { name: /Tải về để nghe offline/ }).first().click();
+    await page.getByText('Đã tải về máy').first().waitFor({ timeout: 60000 });
+    assert.equal(await page.evaluate(async src => !!(await caches.match(new URL(src, document.baseURI).href)), p2.audio.src), true);
+    await ctx.setOffline(true);
+    await page.goto(`${base}#/listening/lt_test_1?part=2`);
+    await page.getByRole('button', { name: 'Bắt đầu', exact: true }).click();
+    await page.getByRole('button', { name: 'Phát', exact: true }).click();
+    await page.waitForFunction(() => document.querySelector('audio')?.currentTime > 0.3);
+    await ctx.setOffline(false);
+  });
   await check('offline cold reload and all main routes (including unvisited data)', async () => {
     await ctx.setOffline(true);
     for (const route of ['/reading', '/writing', '/speaking', '/vocab', '/grammar', '/mock', '/plan', '/sources']) {
@@ -151,7 +192,7 @@ try {
   await p.goto(base);
   await p.getByRole('button', { name: 'Vào trang tổng quan' }).click();
   await check('speech practice: English, order, pause, back two lines, resume, replay', async () => {
-    await p.goto(`${base}#/listening/lt_test_1?part=1`);
+    await p.goto(`${base}#/listening/lt_test_1?part=1&audio=speech`);
     await p.getByRole('button', { name: 'Bắt đầu', exact: true }).click();
     await p.getByRole('button', { name: 'Phát', exact: true }).click();
     for (let i = 0; i < 4; i++) {
@@ -174,7 +215,7 @@ try {
     assert.match(await p.evaluate(() => window.spoken[window.spoken.length - 1].text), /^Part one/);
   });
   await check('mock: advance parts once, hide transcript, review timer then auto-submit', async () => {
-    await p.goto(`${base}#/listening/lt_test_1?mode=mock`);
+    await p.goto(`${base}#/listening/lt_test_1?mode=mock&audio=speech`);
     await p.getByRole('button', { name: 'Bắt đầu', exact: true }).click();
     await p.evaluate(() => { window.autoSpeech = true; window.spoken = []; });
     await p.clock.install();
