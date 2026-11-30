@@ -8,3 +8,7 @@ dist-local/
 .env
 .env.*
 scripts/local/.gen/
+
+# TTS toolchain (not committed)
+.venv-tts/
+.tts-cache/

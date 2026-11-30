@@ -1,0 +1,11 @@
+{
+  "_note": "Kokoro-82M v1.0 voices (Apache-2.0). Roles come from the listening script speaker metadata. Kokoro ships no Australian voice: 'au' speakers use the British voice of the same role (documented approximation).",
+  "narrator": "af_heart",
+  "accents": {
+    "uk": { "female_1": "bf_emma", "female_2": "bf_isabella", "male_1": "bm_george", "male_2": "bm_fable" },
+    "us": { "female_1": "af_bella", "female_2": "af_nicole", "male_1": "am_michael", "male_2": "am_fenrir" },
+    "au": { "female_1": "bf_emma", "female_2": "bf_isabella", "male_1": "bm_george", "male_2": "bm_fable" }
+  },
+  "langCode": { "uk": "b", "au": "b", "us": "a" },
+  "narratorLang": "a"
+}

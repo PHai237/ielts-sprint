@@ -126,7 +126,16 @@ export const ListeningPart = z.object({
   bandTarget: z.number().optional(),
   /** 'file' = static mp3 shipped in public/audio; 'speech' = browser speech synthesis from the script */
   audio: z.union([
-    z.object({ kind: z.literal('file'), src: z.string(), durationSec: z.number() }),
+    z.object({
+      kind: z.literal('file'), src: z.string(), durationSec: z.number(),
+      /** which static pipeline produced the file (absent = ielts-ai-dataset, the original five MP3s) */
+      engine: z.enum(['kokoro', 'ielts-ai-dataset']).optional(),
+      /** [start, end] seconds of every transcript line, same length and order as `lines` */
+      lineTimes: z.array(z.tuple([z.number().nonnegative(), z.number().nonnegative()])).optional(),
+      /** exam mode only: pause the audio for `ms` once playback reaches `at` seconds (question-reading time) */
+      holds: z.array(z.object({ at: z.number().nonnegative(), ms: z.number().positive() })).optional(),
+      bytes: z.number().int().positive().optional(),
+    }),
     z.object({ kind: z.literal('speech') }),
   ]),
   speakers: z.array(Speaker),
@@ -141,7 +150,7 @@ export const ListeningTest = z.object({
   title: z.string(),
   partIds: z.array(z.string()),
   questionCount: z.number(),
-  audioKind: z.enum(['file', 'speech']),
+  audioKind: z.enum(['file', 'speech', 'mixed']),
 });
 export type ListeningTest = z.infer<typeof ListeningTest>;
 

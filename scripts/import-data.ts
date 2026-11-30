@@ -11,6 +11,7 @@
  * excluded and listed in manifest.excluded — nothing is silently "fixed".
  */
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { z } from 'zod';
@@ -86,14 +87,43 @@ function numberWords(n: number): string[] {
   const h = `${ONES[Math.floor(n / 100)]} hundred`;
   return n % 100 === 0 ? [h] : [`${h} and ${below100(n % 100)}`, `${h} ${below100(n % 100)}`];
 }
+const WORD_TO_NUM = new Map<string, number>();
+for (let n = 0; n < 100; n++) WORD_TO_NUM.set(numberWords(n)[0]!, n);
+/** "forty-five minutes" -> "45 minutes" when the answer STARTS with a cardinal number word. */
+function digitsVariant(a: string): string | null {
+  const t = a.split(' ');
+  const n = WORD_TO_NUM.get(t[0]!.toLowerCase());
+  return n === undefined || (t[0]!.toLowerCase() === 'one' && t.length > 1) || /^(hundred|thousand|million|billion|quarters?|halves)$/i.test(t[1] ?? '') ? null : [String(n), ...t.slice(1)].join(' ');
+}
+const ORDINALS: Record<string, number> = { first: 1, second: 2, third: 3, fourth: 4, fifth: 5, sixth: 6, seventh: 7, eighth: 8, ninth: 9, tenth: 10, eleventh: 11, twelfth: 12, thirteenth: 13, fourteenth: 14, fifteenth: 15, sixteenth: 16, seventeenth: 17, eighteenth: 18, nineteenth: 19, twentieth: 20, thirtieth: 30 };
+const ord = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' } as Record<number, string>)[n % 10] ?? 'th'}`;
+const WEEKDAY = /^(monday|tuesday|wednesday|thursday|friday|saturday|sunday)(s?)$/i;
+const UNIT = /^(year|week|day|hour|month|minute|second)s?$/i;
+/** Extra spellings of the SAME answer: digit/word forms, ordinals, clock separators, weekday singular/plural. Never fuzzy. */
+function formVariants(a: string): string[] {
+  const out: string[] = [];
+  const dv = digitsVariant(a);
+  if (dv) out.push(dv);
+  const lower = a.toLowerCase();
+  if (ORDINALS[lower]) out.push(ord(ORDINALS[lower]!));
+  const hy = lower.match(/^([a-z]+)-([a-z]+)$/);
+  if (hy && WORD_TO_NUM.has(hy[1]!) && UNIT.test(hy[2]!)) out.push(`${WORD_TO_NUM.get(hy[1]!)}-${hy[2]}`);
+  const clock = a.match(/^(\d{1,2})[.:](\d{2})$/);
+  if (clock) { const h = String(Number(clock[1])); for (const sep of ['.', ':']) { out.push(`${h}${sep}${clock[2]}`); if (Number(clock[1]) < 10) out.push(`0${h}${sep}${clock[2]}`); } }
+  const wd = lower.match(WEEKDAY);
+  if (wd) out.push(wd[2] ? wd[1]! : `${wd[1]}s`);
+  if (/^\d{1,3}$/.test(a)) out.push(...numberWords(Number(a)));
+  return out;
+}
 let numberVariantsAdded = 0;
 /** A bare integer key also accepts its spelled-out form (IELTS accepts numerals or words); never fuzzy. */
 function withNumberWords(q: Question): void {
   if (q.format !== 'text') return;
   const extra: string[] = [];
   for (const a of q.accepted) {
-    if (!/^\d{1,3}$/.test(a)) continue;
-    for (const w of numberWords(Number(a))) if (!q.accepted.some((x) => norm(x) === norm(w)) && withinWordLimit(w, q.wordLimit)) extra.push(w);
+    for (const v of formVariants(a)) {
+      if (!q.accepted.some((x) => norm(x) === norm(v)) && !extra.some((x) => norm(x) === norm(v)) && withinWordLimit(v, q.wordLimit)) extra.push(v);
+    }
   }
   if (extra.length) { q.accepted = [...q.accepted, ...extra]; numberVariantsAdded += extra.length; }
 }
@@ -381,7 +411,7 @@ function importAListening(manifestRel: string, slug: string, title: string) {
           if (cue < 0) cue = lines.findIndex((l) => accepted.some((a) => verifiedNumeric(a, l.text)));
           qs.push({
             id: `${slug}-${q.question_order}`, number: q.question_order, qtype: 'sentence_completion', format: 'text',
-            prompt: String(q.text).replace(/_{3,}/g, '______'), accepted, ...(wl ? { wordLimit: wl } : {}),
+            prompt: String(q.text).replace(/_{3,}|\*\*/g, '______'), accepted, ...(wl ? { wordLimit: wl } : {}),
             ...(cue >= 0 ? { cueLine: cue } : {}),
           });
         }
@@ -400,7 +430,7 @@ function importAListening(manifestRel: string, slug: string, title: string) {
     const id = `${slug}-s${sec.section_number}`;
     const part = check(ListeningPart, {
       id, part: sec.section_number, title: sec.title, bandTarget: m.difficulty ? Number(m.difficulty) : undefined,
-      audio: { kind: 'file', src: audioRel, durationSec: Math.round(duration) }, speakers, lines, groups: applyOverlay(groups, where),
+      audio: { kind: 'file', src: audioRel, durationSec: Math.round(duration), engine: 'ielts-ai-dataset' }, speakers, lines, groups: applyOverlay(groups, where),
       source: aSrc(manifestRel, 'AI-generated script with synthetic (TTS) audio; audio re-encoded to 64 kbps mono.'),
     }, where);
     if (part) { listeningParts.push(part); partIds.push(id); }
@@ -409,6 +439,31 @@ function importAListening(manifestRel: string, slug: string, title: string) {
 }
 const aPractice = importAListening('datasets/practice-drills/listening/ielts-listening-band-8.0-test-001/manifest.json', 'aid-band8-test1', 'Listening có audio · Đề nâng cao (band 8)');
 const aMock = importAListening('datasets/synthetic-official-mocks/listening/ielts-listening-test-001/manifest.json', 'aid-mock1', 'Listening có audio · Section 1 lẻ');
+
+/* ------------------------------------------------------------------ static MP3 from scripts/audio (Kokoro-82M)
+ * public/audio/kokoro/manifest.json is written by scripts/audio/render_listening.py. A part switches from browser
+ * speech to the static file only when the file exists AND was rendered from exactly this transcript (hash check),
+ * so editing a script can never silently leave stale audio in the app. */
+const KOKORO_MF = join(OUT, 'audio/kokoro/manifest.json');
+const kokoroMf: Any = existsSync(KOKORO_MF) ? JSON.parse(readFileSync(KOKORO_MF, 'utf8')) : null;
+const transcriptHash = (lines: { speaker: string; text: string }[]) =>
+  createHash('sha256').update('[' + lines.map((l) => `[${JSON.stringify(l.speaker)}, ${JSON.stringify(l.text)}]`).join(', ') + ']', 'utf8').digest('hex');
+let kokoroParts = 0;
+if (kokoroMf) {
+  for (const part of listeningParts) {
+    const e = kokoroMf.parts?.[part.id];
+    if (!e || part.audio.kind !== 'speech') continue;
+    if (!existsSync(join(OUT, e.file))) { warnings.push(`kokoro audio: ${part.id} listed in manifest but ${e.file} is missing; browser speech kept`); continue; }
+    if (e.transcriptSha256 !== transcriptHash(part.lines)) { warnings.push(`kokoro audio: ${part.id} was rendered from a different transcript (stale); browser speech kept`); continue; }
+    if (e.lineTimes.length !== part.lines.length) { warnings.push(`kokoro audio: ${part.id} timestamp count differs from transcript lines; browser speech kept`); continue; }
+    part.audio = { kind: 'file', src: e.file, durationSec: Math.round(e.durationSec), engine: 'kokoro', lineTimes: e.lineTimes, ...(e.holds?.length ? { holds: e.holds } : {}), bytes: e.bytes };
+    kokoroParts++;
+  }
+}
+const audioKindOf = (ids: string[], byId: Map<string, ListeningPart>): 'file' | 'speech' | 'mixed' => {
+  const kinds = new Set(ids.map((id) => byId.get(id)!.audio.kind));
+  return kinds.size > 1 ? 'mixed' : kinds.has('file') ? 'file' : 'speech';
+};
 
 const partById = new Map(listeningParts.map((p) => [p.id, p]));
 const qCount = (ids: string[]) => ids.reduce((n, id) => n + (partById.get(id)?.groups.reduce((m, g) => m + g.questions.length, 0) ?? 0), 0);
@@ -419,13 +474,13 @@ for (const t of jsonl('listening_tests.jsonl')) {
   if (missing.length) { exclude(`listening-test:${t.id}`, `missing parts ${missing.join(',')}`); continue; }
   const n = qCount(ids);
   if (n !== 40) warnings.push(`listening-test:${t.id} has ${n} valid questions (not 40)`);
-  const lt = check(ListeningTest, { id: t.id, title: t.title, partIds: ids, questionCount: n, audioKind: 'speech' }, `listening-test:${t.id}`);
+  const lt = check(ListeningTest, { id: t.id, title: t.title, partIds: ids, questionCount: n, audioKind: audioKindOf(ids, partById) }, `listening-test:${t.id}`);
   if (lt) listeningTests.push(lt);
 }
 // scripts that belong to no 4-part test are offered as single practice parts
 const linked = new Set(listeningTests.flatMap((t) => t.partIds));
-for (const p of listeningParts.filter((x) => x.audio.kind === 'speech' && !linked.has(x.id)).sort((a, b) => a.part - b.part)) {
-  const lt = check(ListeningTest, { id: `single-${p.id}`, title: `Part ${p.part} lẻ · ${p.title}`, partIds: [p.id], questionCount: qCount([p.id]), audioKind: 'speech' }, `listening-test:single-${p.id}`);
+for (const p of listeningParts.filter((x) => !(x.audio.kind === 'file' && x.audio.engine === 'ielts-ai-dataset') && !linked.has(x.id)).sort((a, b) => a.part - b.part)) {
+  const lt = check(ListeningTest, { id: `single-${p.id}`, title: `Part ${p.part} lẻ · ${p.title}`, partIds: [p.id], questionCount: qCount([p.id]), audioKind: audioKindOf([p.id], partById) }, `listening-test:single-${p.id}`);
   if (lt) listeningTests.push(lt);
 }
 for (const a of [aPractice, aMock]) {
@@ -562,6 +617,8 @@ const counts = {
   listeningParts: listeningParts.length,
   listeningQuestions: listeningParts.reduce((n, p) => n + countQ(p.groups), 0),
   listeningQuestionsWithAudioFile: listeningParts.filter((p) => p.audio.kind === 'file').reduce((n, p) => n + countQ(p.groups), 0),
+  listeningQuestionsWithKokoroAudio: listeningParts.filter((p) => p.audio.kind === 'file' && p.audio.engine === 'kokoro').reduce((n, p) => n + countQ(p.groups), 0),
+  listeningPartsWithKokoroAudio: kokoroParts,
   listeningTests: listeningTests.length,
   listeningTestsFull40: listeningTests.filter((t) => t.questionCount === 40).length,
   listeningSingleParts: listeningTests.filter((t) => t.id.startsWith('single-')).length,
