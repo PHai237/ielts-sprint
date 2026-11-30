@@ -1,0 +1,53 @@
+{
+  "url": "https://phai237.github.io/ielts-sprint/",
+  "checkedAt": "2026-11-30T19:24:11.986Z",
+  "checks": [
+    {
+      "route": "",
+      "status": 200
+    },
+    {
+      "route": "data/reading.json",
+      "status": 200
+    },
+    {
+      "route": "data/listening.json",
+      "status": 200
+    },
+    {
+      "route": "audio/kokoro/manifest.json",
+      "status": 200
+    },
+    {
+      "route": "sw.js",
+      "status": 200
+    }
+  ],
+  "workerCache": "5eca79fdceaf0fdf",
+  "correctedMP3": {
+    "src": "audio/kokoro/ls_05_p1.002b06d2.mp3",
+    "status": 200,
+    "sha256": "e288597ee801160a0568b173f38c97212bc2e73c59000fd39b057b7f57a779bc"
+  },
+  "browser": {
+    "controlled": true,
+    "correctedStem": true,
+    "vietnameseReview": true,
+    "mp3Played": true,
+    "offlineReloadAndAudio": true,
+    "attemptsPreserved": true,
+    "nativeEnglishVoices": 0
+  },
+  "releaseCommit": "3160d5898ec17b50994d5aa2462334926582b827",
+  "ciRun": "https://github.com/PHai237/ielts-sprint/actions/runs/46494205722",
+  "ciConclusion": "success",
+  "ci": {
+    "build": "success",
+    "quality": "success",
+    "deploy": "success",
+    "unitTests": 78,
+    "e2e": 23,
+    "productionChecks": 9,
+    "productionStepSeconds": 39.7
+  }
+}

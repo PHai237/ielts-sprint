@@ -4,9 +4,9 @@ Ngày chốt kiểm tra local: **01/12/2026, Asia/Ho_Chi_Minh**. Reviewer: Codex
 
 ## Quyết định phát hành
 
-Các kiểm tra local bắt buộc đã pass, gồm **Vite production build**. Có thể đưa bản này qua CI để phát hành. Chỉ xác nhận deploy sau khi job `build`, `quality`, `deploy` thành công và kiểm tra URL thật. Không bỏ qua kiểm thử để deploy.
+**Đã phát hành v1.1.** Các kiểm tra local bắt buộc đã pass, gồm Vite production build. CI Ubuntu đã pass `build`, `quality`, `deploy`; URL thật đã được kiểm tra bằng HTTP và Chromium. Không bỏ qua kiểm thử để deploy.
 
-`origin/main` trước tích hợp: `271ed3c6360fc33d654baf322b4ee06c9f8f3c15`. `content-v1.1` là hậu duệ của main, không có divergence; dùng fast-forward, không force push. Commit phát hành và kết quả CI/production được ghi trong phần xác minh phát hành phía dưới sau khi push.
+`origin/main` trước tích hợp: `271ed3c6360fc33d654baf322b4ee06c9f8f3c15`. `content-v1.1` là hậu duệ của main, không có divergence; đã fast-forward và push cả hai branch tới **`3160d5898ec17b50994d5aa2462334926582b827`**, không force push. Commit tiếp theo chỉ cập nhật chứng cứ/báo cáo phát hành.
 
 ## Phạm vi và bằng chứng
 
@@ -97,7 +97,11 @@ Workflow dùng `npm ci`; deploy phụ thuộc **cả build và quality**. Qualit
 
 ## Xác minh phát hành
 
-Đang chờ push và CI của commit tích hợp. Không dùng trạng thái deploy v1.0 để xác nhận v1.1. URL mục tiêu: https://phai237.github.io/ielts-sprint/ .
+- Commit code: **`3160d5898ec17b50994d5aa2462334926582b827`**.
+- [Actions run 46494205722](https://github.com/PHai237/ielts-sprint/actions/runs/46494205722): **build, quality, deploy đều success**. Ubuntu/Node 22: **78/78** tests (test tái tạo cần sibling clones chạy riêng local), E2E **23/23**, production **9/9**. Bước Pages/offline chạy khoảng **39,7 giây**, log cleanup hoàn tất; không treo 35 phút.
+- [Website production](https://phai237.github.io/ielts-sprint/) kiểm tra lúc **02:24 ngày 01/12/2026 UTC+7**: HTTP 200 cho index, data Reading/Listening, Kokoro manifest và SW; JSON trùng bản đã review.
+- MP3 đã sửa `ls_05_p1.002b06d2.mp3` HTTP 200, SHA-256 trùng manifest. Chromium ở URL thật: worker control, đề diagnostic đã sửa, lời giải Việt sau submit, MP3 phát được, reload/offline vẫn nghe và giữ attempts. Bằng chứng: [final-production.json](generated/final-production.json).
+- Push gói Git lớn từng gặp HTTP 408. Đã chuyển các blob audio qua GitHub Git Database API, kiểm tra SHA từng blob, rồi push nguyên lịch sử commit qua Git. Nhánh chuyển tạm đã xóa sau khi main nhận đủ. Không đổi nội dung MP3/commit và không bypass CI.
 
 ## Giới hạn bàn giao
 
