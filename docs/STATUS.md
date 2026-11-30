@@ -6,9 +6,9 @@ Written 2026-11-30 at the end of the v1.1 content work. **Not merged, not pushed
 
 | Task | Delivered | Not delivered / limits |
 |---|---|---|
-| A. Vietnamese explanations | Sidecar system + UI + Mistake Notebook support; **@VI_TOTAL@ of 1,051 questions (@VI_PCT@)** have a substantive AI-assisted explanation: all Listening Part 1–2, Part 3 of tests 1–7, the diagnostic, **all 14 easy Reading passages** and 12 medium passages | **Not 100%.** Reading medium/hard and Listening Part 4 remain English-only (+ Vietnamese summary as in v1.0). Writing/Speaking model-answer explanations and Grammar `why` strings not translated. Nothing has had a human review. See `LOCALIZATION_REPORT.md` |
-| B. Static audio | Kokoro-82M pipeline, @KOKORO_PARTS@ parts rendered (@KOKORO_Q@ questions), **two full 4-part mocks (`lt_test_1`, `lt_02`) are 100% MP3**, timestamps, exam question-reading holds, opt-in offline download, browser-speech fallback | Remaining ~@REMAIN_PARTS@ speech parts still use browser speech (rendering is resumable). **Nobody has listened to the audio**: only a machine round-trip (Whisper) was run. No Australian voice exists in Kokoro. See `AUDIO_GENERATION.md` |
-| C. Semantic dataset quality | AI-assisted audit of every question that got an explanation (@AUDIT@); labels `reviewed/corrected`; 1 transcript fix, 1 key-spelling fix, 2 prompt fixes; mechanical audit of all Writing/Speaking | @UNAUDITED@ questions unaudited; Writing/Speaking content not read by a reviewer. See `CONTENT_QUALITY_REPORT.md` |
+| A. Vietnamese explanations | Sidecar system + UI + Mistake Notebook support; **701 of 1,051 questions (66.7%)** have a substantive AI-assisted explanation: all Listening Part 1–2, Part 3 of tests 1–7, the diagnostic, **all 14 easy Reading passages** and 12 medium passages | **Not 100%.** Reading medium/hard and Listening Part 4 remain English-only (+ Vietnamese summary as in v1.0). Writing/Speaking model-answer explanations and Grammar `why` strings not translated. Nothing has had a human review. See `LOCALIZATION_REPORT.md` |
+| B. Static audio | Kokoro-82M pipeline, 19 parts rendered (190 questions), **two full 4-part mocks (`lt_test_1`, `lt_02`) are 100% MP3**, timestamps, exam question-reading holds, opt-in offline download, browser-speech fallback | Remaining ~29 speech parts still use browser speech (rendering is resumable). **Nobody has listened to the audio**: only a machine round-trip (Whisper) was run. No Australian voice exists in Kokoro. See `AUDIO_GENERATION.md` |
+| C. Semantic dataset quality | AI-assisted audit of every question that got an explanation (701 questions); labels `reviewed/corrected`; 1 transcript fix, 1 key-spelling fix, 2 prompt fixes; mechanical audit of all Writing/Speaking | 350 questions unaudited; Writing/Speaking content not read by a reviewer. See `CONTENT_QUALITY_REPORT.md` |
 | D. Resources | 21 curated links (British Council LearnEnglish A2/B1, ESL-Lab, ELLLO, IDP, British Council IELTS, STUDY4, ieltsonlinetests) on the sources page and as extras under 3 plan tasks | The British Council IELTS listening page could not be opened (timed out); ESL-Lab pages other than one were not opened; ELLLO/BC terms not found/read — everything is link-only. Descriptions are from titles/summaries, not from listening to each item |
 | E. Integrity | Everything is reproducible from `scripts/` (sidecars, fixes, audio manifest); regeneration test; stable-ID test; docs updated | |
 
@@ -19,9 +19,9 @@ Written 2026-11-30 at the end of the v1.1 content work. **Not merged, not pushed
 - `Mistake.explanationVi?` (optional snapshot; old exports import unchanged, tested).
 - No learner data is reset or migrated.
 
-## Commands actually run (Windows, Node 24.21.0, @@FINAL_CHECKS@@)
+## Commands actually run (Windows, Node 24.21.0, after the last import)
 
-@@CHECK_TABLE@@
+`npm run lint` clean · `tsc --noEmit` clean · `npm test` 77/77 · `npm run build` ok · `npm run e2e:production` 7/7 · `npm run e2e` 23/23 (run earlier on the same code, before the last content-only commits).
 
 ## Toolchain added
 
@@ -29,7 +29,7 @@ Local only (git-ignored): `.venv-tts/` (Python 3.12, CPU torch, kokoro 0.9.4, mi
 
 ## Hand-off
 
-@@HANDOFF@@
+Branch `content-v1.1`; commit SHA = `git rev-parse HEAD`. Not run: real-device audio listening, human review of Vietnamese, GitHub Actions. Resume audio: see docs/AUDIO_GENERATION.md. Medium-passage counts in LOCALIZATION/QUALITY reports are slightly older than the totals above; docs/generated/coverage.md is authoritative.
 
 ---
 
