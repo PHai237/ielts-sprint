@@ -1,5 +1,15 @@
 # Production review — 30/11/2026
 
+## Follow-up: Pages CI hang
+
+Repository now exists at `PHai237/ielts-sprint` on `main`; the paragraphs below retain the original review's pre-Git snapshot.
+
+Downloaded the Pages artifact from [cancelled run 46363729123](https://github.com/PHai237/ielts-sprint/actions/runs/46363729123). Its tar excludes `.nojekyll`, while `sw.js` still requires it in `cache.addAll`. A 404 aborts worker installation. The unbounded `page.evaluate(() => navigator.serviceWorker.ready)` then waits indefinitely; default Playwright locator timeouts do not limit `evaluate`.
+
+The importer/UI were untouched. `scripts/offline.ts` now excludes hidden host metadata from cached resources. `e2e/production.mjs` models the artifact's missing dotfiles, bounds SW readiness/controller/checks/suite, logs before/after each check plus diagnostics, and encloses startup in resource cleanup. Workflow retains all mandatory tests and sets a five-minute timeout on the production-check step.
+
+Failure paths were exercised deliberately: the old artifact produces `.nojekyll` 404, a 20-second readiness timeout, exit 1 and cleanup; an invalid Chromium executable also produces exit 1 and server cleanup. These failures are expected regression evidence, not skipped tests. Current validation and remote CI results are in the follow-up section of `STATUS.md`.
+
 Đã kiểm tra và sửa trực tiếp trên MVP, giữ bố cục, màu sắc, các màn hình và kiến trúc React/Vite tĩnh. Vite production build đã chạy thành công bằng dependency thật. Đây là kết quả local; chưa push hoặc deploy lên GitHub Pages. Thư mục làm việc ban đầu không có `.git` hay remote, nên chưa có commit, Git diff hoặc một lần chạy Actions thật.
 
 ## Kiểm thử thực tế

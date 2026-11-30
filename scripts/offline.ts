@@ -13,7 +13,9 @@ export function offline(): Plugin {
     closeBundle() {
       const walk = (dir: string): string[] => readdirSync(join(out, dir), { withFileTypes: true })
         .flatMap((entry) => entry.isDirectory() ? walk(`${dir}${entry.name}/`) : [`${dir}${entry.name}`]);
-      const files = walk('').filter((f) => f !== 'sw.js');
+      // Pages' upload artifact excludes dotfiles (including .nojekyll). They are
+      // host metadata, not offline resources: one missing file rejects addAll.
+      const files = walk('').filter((f) => f !== 'sw.js' && !f.split('/').some((part) => part.startsWith('.')));
       const hash = createHash('sha256');
       for (const f of files) hash.update(readFileSync(join(out, f)));
       writeFileSync(join(out, 'sw.js'), `

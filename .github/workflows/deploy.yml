@@ -84,6 +84,7 @@ jobs:
           for i in $(seq 1 30); do curl -sf http://localhost:4173/ >/dev/null && break; sleep 1; done
           BASE_URL=http://localhost:4173/ npm run e2e
       - name: Pages subpath and offline checks
+        timeout-minutes: 5
         run: npm run e2e:production
       - name: Upload screenshots
         if: always()

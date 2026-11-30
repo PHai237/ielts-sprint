@@ -5,29 +5,74 @@ import { readFile, stat } from 'node:fs/promises';
 import { extname, resolve, sep } from 'node:path';
 import { chromium } from 'playwright';
 
-const root = resolve('dist');
+const root = resolve(process.env.DIST_DIR ?? 'dist');
 const prefix = '/ielts-sprint/';
 const mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.mp3': 'audio/mpeg', '.svg': 'image/svg+xml' };
 const server = createServer(async (req, res) => {
   try {
     const path = new URL(req.url, 'http://localhost').pathname;
     if (!path.startsWith(prefix)) throw new Error('outside prefix');
+    // Match upload-pages-artifact: dotfiles are absent even if present in dist.
+    if (path.slice(prefix.length).split('/').some(p => p.startsWith('.'))) throw new Error('Pages excludes dotfiles');
     const file = resolve(root, decodeURIComponent(path.slice(prefix.length)) || 'index.html');
     if (!file.startsWith(root + sep) || !(await stat(file)).isFile()) throw new Error('not a file');
     const body = await readFile(file);
     res.writeHead(200, { 'Content-Type': mime[extname(file)] ?? 'application/octet-stream', 'Content-Length': body.length, 'Cache-Control': 'no-store' });
     res.end(body);
-  } catch { res.writeHead(404); res.end('Not found'); }
+  } catch { console.error(`[HTTP 404] ${req.url}`); res.writeHead(404); res.end('Not found'); }
 });
-await new Promise(done => server.listen(0, '127.0.0.1', done));
-const base = `http://127.0.0.1:${server.address().port}${prefix}`;
-const browser = await chromium.launch({ ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}), args: ['--autoplay-policy=no-user-gesture-required'] });
+const log = message => console.log(`[${new Date().toISOString()}] ${message}`);
+async function bounded(promise, ms, label) {
+  let timer;
+  try {
+    return await Promise.race([promise, new Promise((_, reject) => {
+      timer = setTimeout(() => reject(new Error(`${label} timed out after ${ms}ms`)), ms);
+    })]);
+  } finally { clearTimeout(timer); }
+}
+let browser;
+let base;
+let activePage;
+let cleaning;
+function cleanup() {
+  return cleaning ??= (async () => {
+    log('Cleanup: closing Chromium');
+    try { if (browser) await bounded(browser.close(), 10000, 'Chromium close'); }
+    finally {
+      log('Cleanup: closing HTTP server');
+      server.closeAllConnections();
+      if (server.listening) await bounded(new Promise((done, reject) => server.close(e => e ? reject(e) : done())), 5000, 'HTTP server close');
+      log('Cleanup: finished');
+    }
+  })();
+}
+const watchdog = setTimeout(() => {
+  console.error('Production suite exceeded 240 seconds');
+  // Leave time for cleanup before the Actions step's five-minute limit.
+  void cleanup().finally(() => process.exit(1));
+}, 240000);
 let passed = 0;
-const check = async (name, fn) => { await fn(); passed++; console.log(`  ✓ ${name}`); };
+const check = async (name, fn) => {
+  const start = Date.now();
+  log(`START ${name}`);
+  try {
+    await bounded(fn(), 90000, name);
+    passed++; log(`PASS ${name} (${Date.now() - start}ms)`);
+  } catch (error) { log(`FAIL ${name} (${Date.now() - start}ms)`); throw error; }
+};
 try {
+  log(`Starting HTTP server from ${root}`);
+  await bounded(new Promise((done, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', done); }), 10000, 'HTTP server startup');
+  base = `http://127.0.0.1:${server.address().port}${prefix}`;
+  log(`HTTP server ready: ${base}; launching Chromium`);
+  browser = await chromium.launch({ ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}), args: ['--autoplay-policy=no-user-gesture-required'], timeout: 30000 });
+  log('Chromium launched');
   const ctx = await browser.newContext();
   const page = await ctx.newPage();
+  activePage = page;
   page.setDefaultTimeout(15000);
+  page.on('console', m => { if (['error', 'warning'].includes(m.type())) log(`Browser ${m.type()}: ${m.text()}`); });
+  ctx.on('serviceworker', w => log(`Service Worker discovered: ${w.url()}`));
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   page.on('response', r => { if (r.status() >= 400) errors.push(`${r.status()} ${r.url()}`); });
@@ -35,8 +80,11 @@ try {
     await page.goto(base);
     await page.getByRole('button', { name: 'Vào trang tổng quan' }).click();
     await page.waitForSelector('text=Còn lại đến ngày thi');
-    await page.evaluate(() => navigator.serviceWorker.ready);
-    await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+    log('Waiting for Service Worker activation (20s maximum)');
+    const registration = await bounded(page.evaluate(() => navigator.serviceWorker.ready.then(r => ({ scope: r.scope, state: r.active?.state }))), 20000, 'Service Worker ready');
+    log(`Service Worker ready: ${JSON.stringify(registration)}; waiting for controller`);
+    await page.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: 10000 });
+    log('Service Worker controls the page');
     await page.goto(`${base}#/listening/aid-band8-test1?part=1`);
     await page.getByRole('button', { name: 'Bắt đầu', exact: true }).click();
     await page.getByRole('button', { name: 'Phát', exact: true }).click();
@@ -58,6 +106,7 @@ try {
   await check('offline cold reload and all main routes (including unvisited data)', async () => {
     await ctx.setOffline(true);
     for (const route of ['/reading', '/writing', '/speaking', '/vocab', '/grammar', '/mock', '/plan', '/sources']) {
+      log(`Offline route: ${route}`);
       await page.goto(`${base}#${route}`);
       await page.waitForTimeout(200);
       assert.equal(await page.getByText(/Không tải được dữ liệu/).count(), 0, route);
@@ -97,6 +146,7 @@ try {
     window.SpeechSynthesisUtterance = class { constructor(text) { this.text = text; } };
   });
   const p = await speechCtx.newPage();
+  activePage = p;
   p.setDefaultTimeout(15000);
   await p.goto(base);
   await p.getByRole('button', { name: 'Vào trang tổng quan' }).click();
@@ -134,6 +184,7 @@ try {
     for (let i = 0; i < 600; i++) {
       if (await p.getByText('Đã phát xong — kiểm tra lại đáp án').count()) break;
       await p.clock.runFor(1000);
+      if (i % 60 === 0) log(`Mock playback: ${i + 1}s simulated`);
     }
     assert.equal(await p.getByText('Đã phát xong — kiểm tra lại đáp án').count(), 1);
     const bank = JSON.parse(await readFile(resolve('public/data/listening.json'), 'utf8'));
@@ -147,7 +198,20 @@ try {
   });
   await speechCtx.close();
   console.log(`${passed} production checks passed`);
+} catch (error) {
+  console.error(error);
+  process.exitCode = 1;
+  if (activePage && !activePage.isClosed()) {
+    try {
+      const diagnostic = await bounded(activePage.evaluate(async () => ({
+        url: location.href,
+        registrations: await Promise.all((await navigator.serviceWorker.getRegistrations()).map(r => ({ scope: r.scope, installing: r.installing?.state, waiting: r.waiting?.state, active: r.active?.state }))),
+        controller: navigator.serviceWorker.controller?.scriptURL,
+      })), 3000, 'Service Worker diagnostics');
+      console.error('Failure diagnostics:', JSON.stringify(diagnostic));
+    } catch (diagnosticError) { console.error('Diagnostics unavailable:', String(diagnosticError)); }
+  }
 } finally {
-  await browser.close();
-  await new Promise(done => server.close(done));
+  try { await cleanup(); }
+  finally { clearTimeout(watchdog); }
 }

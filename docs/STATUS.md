@@ -1,5 +1,15 @@
 # Status — production review, 2026-11-30
 
+## CI hang follow-up — 2026-11-30
+
+The workspace is now repository `PHai237/ielts-sprint`, branch `main`. The earlier no-repository statements below describe the original review snapshot.
+
+Root cause verified against the downloaded artifact of run `46363729123`: `.nojekyll` is excluded by Pages artifact packaging, but was included in the generated Service Worker `cache.addAll` list. Its 404 rejects worker installation; `navigator.serviceWorker.ready` never resolves. The original production test had no timeout around that promise and printed no start-of-check log.
+
+Fixed: build excludes dotfiles from offline resources (keeps `.nojekyll` in local dist as host metadata); production server deliberately returns 404 for dotfiles to reproduce Pages packaging. Service Worker ready has a 20-second Node deadline, controller a 10-second Playwright timeout; checks have 90-second deadlines and the suite a 240-second watchdog. Timestamped START/PASS/FAIL, SW/404 diagnostics and playback progress identify the active wait. Server startup and Chromium launch are inside try/finally; cleanup closes Chromium and the HTTP server independently, including startup failures. Actions step has `timeout-minutes: 5`; required test/deploy gates remain intact. No UI or app-flow change.
+
+Verified locally: the **original CI artifact** reproduces `.nojekyll` 404 and exits **1** after the 20-second SW wait, with browser/server cleanup logged. An invalid `CHROME_PATH` exits **1** and closes the server even when browser launch fails. Lint/typecheck, unit tests **57/57**, Vite production build, main E2E **23/23** and production checks **6/6** pass. The repaired production suite takes approximately 44 seconds locally and closes both resources on success. `git diff --check` passes. Ubuntu verification/deploy is tracked by the GitHub Actions run associated with this fix commit; local results alone do not establish its result.
+
 ## Current verified state (supersedes the archived sandbox report below)
 
 MVP reviewed and repaired with its existing UI and static React/Vite architecture preserved. **Real Vite production build passed.** Prepared for GitHub Pages; **not deployed**. The supplied workspace has no `.git` or remote, so Git diff/commit/push and actual GitHub Actions/Pages execution were not verified.
