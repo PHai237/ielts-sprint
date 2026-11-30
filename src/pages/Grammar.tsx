@@ -11,11 +11,14 @@ import { setState, useAppState } from '../lib/store';
 import { cx } from '../components/ui';
 
 export function grammarToQuestion(it: GrammarItem, n: number): Question {
+  const zeroArticle = Array.isArray(it.key) && it.key.includes('nothing');
+  const prompt = [it.context, it.prompt, zeroArticle ? 'Không dùng mạo từ: nhập “nothing” (không để trống).' : null].filter(Boolean).join('\n\n');
+  const explanation = zeroArticle ? 'Danh từ được dùng nói chung trong câu này nên không cần mạo từ. Nhập “nothing” để phân biệt với câu chưa trả lời.' : it.why;
   if (it.kind === 'gap') {
-    return { id: it.id, number: n, qtype: 'grammar_gap', format: 'text', prompt: it.prompt.replace(/_{2,}/g, '______'), accepted: it.key as string[], explanation: it.why };
+    return { id: it.id, number: n, qtype: 'grammar_gap', format: 'text', prompt: prompt.replace(/_{2,}/g, '______'), accepted: it.key as string[], explanation };
   }
   const options = (it.options ?? []).map((t, i) => ({ key: String.fromCharCode(65 + i), text: t }));
-  return { id: it.id, number: n, qtype: it.kind === 'judge' ? 'grammar_judge' : 'grammar_choice', format: 'choice', prompt: it.prompt, options, accepted: [String.fromCharCode(65 + (it.key as number))], explanation: it.why };
+  return { id: it.id, number: n, qtype: it.kind === 'judge' ? 'grammar_judge' : 'grammar_choice', format: 'choice', prompt, options, accepted: [String.fromCharCode(65 + (it.key as number))], explanation };
 }
 
 export function GrammarList() {

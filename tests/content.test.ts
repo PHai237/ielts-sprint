@@ -3,7 +3,7 @@
  */
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
@@ -11,6 +11,8 @@ import { loadViOverlays } from '../scripts/content/vi-loader';
 import { recordAttempt } from '../src/lib/progress';
 import type { ListeningPart, Question, ReadingPassage } from '../src/lib/schema';
 import { gradeAnswer } from '../src/lib/scoring';
+import { reviewedQuestions } from '../src/lib/contentQuality';
+import { grammarToQuestion } from '../src/pages/Grammar';
 import { emptyState, exportState, migrate, parseImport } from '../src/lib/storage';
 
 const ROOT = process.cwd();
@@ -25,7 +27,7 @@ const all = [...readingQs, ...listeningQs];
 /** Scope that MUST have a substantive Vietnamese explanation. Extend as more batches are written. */
 const PRIORITY_READING = ['rp_a1', 'rp_gt_01_s1', 'rp_b1', 'rp_gt_02_s1', 'rp_ac_bh_01_p1', 'rp_gt_03_s1', 'rp_ac_bh_02_p1', 'rp_gt_04_s1', 'rp_ac_08_p1', 'rp_ac_09_p1', 'rp_ac_sh_01_p1', 'rp_ac_sh_02_p1', 'rp_dx_pr01', 'rp_dx_pr07'];
 const PRIORITY_LISTENING = listening.parts
-  .filter((p) => [1, 2].includes(p.part) && !p.id.startsWith('ls_dx_ta03') && !(p.id.startsWith('aid-') && !['aid-band8-test1-s1', 'aid-band8-test1-s2', 'aid-mock1-s1'].includes(p.id)))
+  .filter((p) => [1, 2].includes(p.part))
   .map((p) => p.id);
 const priorityQs = () => [
   ...reading.passages.filter((p) => PRIORITY_READING.includes(p.id)).flatMap((p) => qsOf(p.groups)),
@@ -119,15 +121,45 @@ describe('semantic audit labels and stable IDs', () => {
     const q = listeningQs.find((x) => x.id === 'ls_04_p1-6')!;
     assert.ok(gradeAnswer(q, 'forty').correct && gradeAnswer(q, '40').correct);
     assert.ok(!gradeAnswer(q, 'fourty').correct);
+    assert.ok(!listeningQs.find((x) => x.id === 'ls_07_p1-3')!.accepted.includes('20-second'));
+    assert.ok(!listeningQs.find((x) => x.id === 'ls_dx_p2m07-16')!.accepted.includes('9 thirty'));
     for (const x of all.filter((y) => y.format === 'text')) for (const a of x.accepted) assert.ok(gradeAnswer(x, a).correct, `${x.id}: ${a}`);
+  });
+  it('keeps a reviewed full mock in each Reading format and separates supplementary items', () => {
+    assert.ok(reviewedQuestions(readingQs.filter((q) => /^rp_a[123]-/.test(q.id))));
+    assert.ok(reviewedQuestions(readingQs.filter((q) => /^rp_gt_01_s[123]-/.test(q.id))));
+    assert.ok(reviewedQuestions(listeningQs.filter((q) => /^ls_t1_p[1234]-/.test(q.id))));
+    assert.equal(reviewedQuestions([ { ...all[0]!, quality: undefined } ]), false);
+    assert.equal(reviewedQuestions([]), false);
+  });
+  it('shows grammar context and tells learners how to answer zero-article items', () => {
+    const grammar = load('grammar.json');
+    const items = grammar.flatMap((p: { items: Parameters<typeof grammarToQuestion>[0][] }) => p.items);
+    const it = items.find((q: { id: string }) => q.id === 'gi_pres_simple_vs_cont_09');
+    assert.ok(grammarToQuestion(it, 1).prompt.includes(it.context));
+    assert.match(grammarToQuestion(it, 1).prompt, /Choose the present continuous/);
+    for (const item of items) {
+      const q = grammarToQuestion(item, 1);
+      for (const a of q.accepted) assert.equal(gradeAnswer(q, a).correct, true, `${item.id}: ${a}`);
+    }
+    const zero = grammarToQuestion(items.find((q: { id: string }) => q.id === 'gi_article_zero_04'), 1);
+    assert.match(zero.prompt, /nhập “nothing”/);
+    assert.equal(gradeAnswer(zero, 'nothing').correct, true);
+    assert.equal(gradeAnswer(zero, '').correct, false);
   });
 });
 
 describe('dataset regeneration', { skip: !existsSync(join(ROOT, '../ielts-prep')) || !existsSync(join(ROOT, '../ielts-ai-dataset')) || spawnSync('ffprobe', ['-version'], { shell: true }).status !== 0 }, () => {
   it('re-running the importer reproduces the shipped data exactly (sidecars and fixes survive)', () => {
     const out = mkdtempSync(join(tmpdir(), 'ielts-regen-'));
-    execFileSync('npx', ['tsx', 'scripts/import-data.ts', '--bandready', '../ielts-prep', '--aidataset', '../ielts-ai-dataset', '--skip-audio', '--out', out], { cwd: ROOT, stdio: 'pipe', shell: true });
-    for (const f of ['reading.json', 'writing.json', 'speaking.json', 'vocab.json', 'grammar.json']) assert.equal(readFileSync(join(out, 'data', f), 'utf8'), readFileSync(join(ROOT, 'public/data', f), 'utf8'), f);
+    try {
+      cpSync(join(ROOT, 'public/audio'), join(out, 'audio'), { recursive: true });
+      execFileSync('npx', ['tsx', 'scripts/import-data.ts', '--bandready', '../ielts-prep', '--aidataset', '../ielts-ai-dataset', '--skip-audio', '--out', out], { cwd: ROOT, stdio: 'pipe', shell: true, timeout: 120000 });
+      for (const f of ['reading.json', 'listening.json', 'writing.json', 'speaking.json', 'vocab.json', 'grammar.json']) {
+        // Avoid dumping megabytes of learner content when a generated file differs.
+        assert.ok(readFileSync(join(out, 'data', f), 'utf8') === readFileSync(join(ROOT, 'public/data', f), 'utf8'), `${f} differs from regenerated data`);
+      }
+    } finally { rmSync(out, { recursive: true, force: true }); }
   });
 });
 

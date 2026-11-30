@@ -6,6 +6,7 @@ import { QuestionGroupView, QuestionNav, ScoreSummary } from '../components/Ques
 import { TimerChip } from '../components/TimerChip';
 import { Badge, Empty, ErrorBox, Loading, Modal, Notice, PageHeader, Tabs, cx } from '../components/ui';
 import { readingBand } from '../lib/bands';
+import { reviewedQuestions } from '../lib/contentQuality';
 import { useData } from '../lib/data';
 import { recordAttempt } from '../lib/progress';
 import { qtypeVi } from '../lib/qtypes';
@@ -29,7 +30,7 @@ export function ReadingList() {
   const type = query.get('type');
   if (d.status === 'loading') return <Loading />;
   if (d.status === 'error') return <ErrorBox message={d.error} />;
-  const passages = d.data.passages.filter((p) => p.format === format && (level === 'all' || p.difficulty === level) && (!type || p.groups.some((g) => g.qtype === type)));
+  const passages = d.data.passages.filter((p) => p.format === format && (level === 'all' || p.difficulty === level) && (!type || p.groups.some((g) => g.qtype === type)) && (!query.has('reviewed') || reviewedQuestions(p.groups.flatMap((g) => g.questions))));
   const best = (id: string) => s.attempts.filter((a) => a.skill === 'reading' && a.refId === id).sort((a, b) => b.correct / b.total - a.correct / a.total)[0];
   const order = { easy: 0, medium: 1, hard: 2 };
   passages.sort((a, b) => order[a.difficulty] - order[b.difficulty] || a.bandTarget - b.bandTarget);
@@ -122,7 +123,7 @@ function ReadingWorkspace({ sessionKey, passages, title, refId, mode, durationSe
   function submit() {
     const score = gradeAll(questions, sess.answers);
     const full = questions.length === 40 && passages.length === 3;
-    const band = full && format ? readingBand(score.correct, format) : null;
+    const band = full && format && reviewedQuestions(questions) ? readingBand(score.correct, format) : null;
     setState((s) => recordAttempt(s, { skill: 'reading', refId, title, mode, ...(band !== null ? { band } : {}) }, questions.map((q) => ({ q, result: score.results[q.id]! }))));
     if (mockId) saveMockPart(mockId, 'reading', { testId: refId, raw: score.correct, total: questions.length, band, format: format ?? 'academic' });
     sess.clear();
@@ -151,6 +152,7 @@ function ReadingWorkspace({ sessionKey, passages, title, refId, mode, durationSe
       <FocusShell title={title} back={back}>
         <div className="card mx-auto max-w-xl p-6">
           <h1 className="text-xl font-semibold">{title}</h1>
+          {!reviewedQuestions(questions) && <Notice tone="warn" className="mt-3">Bài luyện bổ sung chưa kiểm định đủ đáp án. Vẫn chấm số câu đúng theo key hiện có, nhưng không quy đổi band.</Notice>}
           <ul className="mt-3 space-y-1 text-sm text-slate-600 dark:text-slate-400">
             <li>• {passages.length} bài đọc · {questions.length} câu hỏi</li>
             <li>• {isTimed ? `Thời gian: ${Math.round(durationSec! / 60)} phút, tự nộp khi hết giờ. Không xem đáp án trước khi nộp.` : 'Chế độ luyện tập: không giới hạn thời gian (nên đặt mục tiêu ~20 phút/bài).'}</li>
@@ -191,7 +193,7 @@ function ReadingWorkspace({ sessionKey, passages, title, refId, mode, durationSe
               <div>
                 <div className="text-xs font-medium uppercase text-slate-500">Band ước lượng</div>
                 <div className="text-3xl font-semibold">{result.band ?? '—'}</div>
-                <div className="max-w-xs text-xs text-slate-500">{result.band !== null ? 'Theo bảng quy đổi tham khảo; ngưỡng thật thay đổi theo từng đề.' : 'Chỉ quy đổi band cho đề đủ 40 câu.'}</div>
+                <div className="max-w-xs text-xs text-slate-500">{result.band !== null ? 'Theo bảng quy đổi tham khảo; ngưỡng thật thay đổi theo từng đề.' : 'Chỉ quy đổi band cho đề đủ 40 câu và đã kiểm định đáp án.'}</div>
               </div>
             } />
           )}

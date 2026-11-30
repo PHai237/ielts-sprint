@@ -1,5 +1,7 @@
 # Vietnamese localisation report (content v1.1)
 
+> Release update 01/12/2026: [FINAL_REVIEW_V1.1.md](FINAL_REVIEW_V1.1.md) and [generated/coverage.md](generated/coverage.md) supersede the hand-off counts below. Actual coverage is 701/1,051 (Reading 371/591, Listening 330/460). Independent second AI review: 600 L/R questions, including all 447 priority questions. No human review is claimed.
+
 All Vietnamese explanations in this report are **AI-assisted** (written by Claude while reading each passage or transcript against the answer key). They are labelled in the app ("Lời giải tiếng Việt do AI hỗ trợ biên soạn, không phải bản chữa chính thức") and in the data (`vi.provenance = "ai_assisted"`). No human has reviewed them yet; a native Vietnamese IELTS teacher should spot-check them before they are presented as authoritative.
 
 ## Coverage at hand-off

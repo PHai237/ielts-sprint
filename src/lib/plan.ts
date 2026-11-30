@@ -137,6 +137,7 @@ export function buildPlan(state: State, now = Date.now()): PlanDay[] {
         detail: `Bạn đang sai ${Math.round(w.errorRate * 100)}% ở dạng này`, skill: w.skill, minutes: 20, route, adaptive: true,
       });
     }
+    tasks = tasks.map((task) => /^\/(reading|listening)(\?|$)/.test(task.route) ? { ...task, route: `${task.route}${task.route.includes('?') ? '&' : '?'}reviewed=1` } : task);
     const budget = i === 5 ? Math.min(settings.dailyMinutes, LAST_DAY_CAP) : settings.dailyMinutes;
     let dropped = 0;
     let total = tasks.reduce((n, x) => n + x.minutes, 0);

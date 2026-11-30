@@ -1,4 +1,18 @@
-# Status — content v1.1 (branch `content-v1.1`)
+# Status — independent v1.1 release review, 01/12/2026
+
+This section supersedes the archived hand-off/review sections below. Full evidence: [FINAL_REVIEW_V1.1.md](FINAL_REVIEW_V1.1.md).
+
+- **Local release gates pass:** npm ci, lint, real TypeScript/@types/react typecheck, **79/79 unit/dataset tests (0 skipped, including regeneration of all six datasets)**, **Vite production build**, **23/23 E2E**, **9/9 strict Pages/offline production checks**. Final reruns use the served production build. CI/production status is recorded in FINAL_REVIEW after push; local results do not prove deploy.
+- Vietnamese explanations: **701/1,051 (66.7%)**, Reading 371/591, Listening 330/460. Independent semantic review: **600/1,051**, including **187/187 priority Reading + 260/260 Part 1–2 Listening**, all 15 actual diagnostic grammar selections and diagnostic Writing/Speaking. Remaining 451 L/R questions not read individually by this reviewer. Labels across both authoring/review passes: 782 reviewed/corrected, 269 unlabelled.
+- Static audio: **24/48 parts, 235/460 questions (51.1%)**; 19 Kokoro parts/190 questions. All 24 MP3s ffprobe/full decode pass, 19 hash/timestamp/signal checks pass. ASR: 115 lines, 3 actual MP3s; names/spelling flags remain. **No human listening, native pronunciation or Vietnamese teacher approval.** Headless English native voices: 0; browser speech behavior tested with a deterministic stub.
+- Fixed unsupported/ambiguous question claims, invalid numeric variants, date/transcript contradiction (one MP3 regenerated), misleading Vietnamese explanations, missing grammar context, two Writing data errors, cue replay stop, mock holds after reload, offline-download first-load update, old-notebook Vietnamese fallback. No new content exclusions; keep 5 original manifest exclusions.
+- Unreviewed supplementary exercises remain available with a notice/raw score; they cannot generate a band. Plan filters reviewed material; reviewed complete mocks remain available for Academic, GT and Listening. No progress reset, no backend/API/paid runtime service and no redesign.
+- SW cold install and update activate; old shell removed while progress/downloads survive, offline reload/playback and byte ranges pass. Keep the prior `.nojekyll` CI-hang fix. Build **59,605,349 bytes**, first-install precache **16,428,316 bytes**; remaining Kokoro downloads are opt-in. Main E2E and production step each have a five-minute CI limit, cleanup remains required.
+- 21 external links checked: 19 public pages opened; IDP 403 and British Council IELTS timeout remain unverified. Link-only, no copied third-party audio/content. Responsive checks at 390×844, 1280×800, 1920×1080 pass; screenshots inspected in light/dark, no physical mobile/Safari test.
+
+---
+
+# Archived status — content v1.1 (branch `content-v1.1`)
 
 Written 2026-11-30 at the end of the v1.1 content work. **Not merged, not pushed to `main`, not deployed.** The sections below this one describe v1.0 (`main`) and are kept as history.
 

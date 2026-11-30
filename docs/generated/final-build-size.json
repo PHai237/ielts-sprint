@@ -1,0 +1,19 @@
+{
+  "date": "2026-12-01",
+  "v10": {
+    "files": 24,
+    "bytes": 13561406,
+    "jsBytes": 531820,
+    "jsGzipBytes": 161620
+  },
+  "v11": {
+    "files": 44,
+    "bytes": 59605349,
+    "mp3Bytes": 55164024,
+    "kokoroBytes": 45361047,
+    "precacheFiles": 23,
+    "precacheBytes": 16428316,
+    "jsGzipBytes": 168880
+  },
+  "coldStartNote": "SW fetches required shell/data/original MP3/core Kokoro on first visit. Other 18 Kokoro parts require explicit opt-in download; not all main listening content is offline without that download or a local browser voice."
+}

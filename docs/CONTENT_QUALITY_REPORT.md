@@ -1,5 +1,7 @@
 # Content quality report (semantic audit, v1.1)
 
+> Release update 01/12/2026: this is the original authoring report. [FINAL_REVIEW_V1.1.md](FINAL_REVIEW_V1.1.md) records the independent second AI review (600/1,051 L/R questions), further corrections, actual tests and release status. Current reviewed/corrected labels: 782; 269 unlabelled. Those labels include the first authoring pass, not 782 independently or human-reviewed questions.
+
 ## Honest scope and confidence
 
 The Reading and Listening banks were *schema-validated and consistency-tested* in v1.0, not semantically reviewed. In v1.1 an AI model (Claude) re-read each audited passage/transcript while writing the Vietnamese explanation and checked the answer key against it. **This is an AI-assisted audit, not an expert or examiner review.** It catches wrong keys, ambiguous stems, answers that do not occur in the text, broken cues and map-direction errors; it cannot certify difficulty, band level, natural phrasing, or what an IELTS examiner would accept. It was done once, by one reader, with no independent second check. Nothing here claims a band certified by an examiner.

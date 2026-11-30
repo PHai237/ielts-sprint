@@ -16,8 +16,12 @@ const speaking: SpeakingSet[] = JSON.parse(readFileSync('public/data/speaking.js
 
 const chartNumbers = (c: ChartSpecT | undefined, out = new Set<string>()): Set<string> => {
   if (!c) return out;
-  const add = (v: unknown) => { for (const m of String(v).matchAll(/\d+(?:\.\d+)?/g)) out.add(String(Number(m[0]))); };
-  if ('categories' in c) { c.categories.forEach(add); c.series.forEach((s) => s.values.forEach(add)); }
+  const add = (v: unknown) => { for (const m of String(v).matchAll(/\d+(?:,\d{3})*(?:\.\d+)?/g)) {
+    const value = Number(m[0].replaceAll(',', ''));
+    out.add(String(value));
+    if ('unit' in c && /thousand/i.test(c.unit ?? '')) out.add(String(value * 1000));
+  } };
+  if ('categories' in c) { c.categories.forEach(add); c.series.forEach((s) => { add(s.name); s.values.forEach(add); }); }
   else if (c.kind === 'table') c.rows.flat().forEach(add);
   else if (c.kind === 'process') c.steps.forEach((s) => add(s.label));
   else if (c.kind === 'map') c.snapshots.forEach((s) => { add(s.label); s.features.forEach((f) => add(f.label)); });
@@ -36,7 +40,7 @@ for (const w of writing) {
     const n = countWords(m.text);
     if (n < min) issues.push({ id: w.id, kind: 'below-minimum-words', detail: `band ${m.bandTarget}: ${n} < ${min}` });
     if (w.task === 'ac_task1' && w.chart) {
-      const nums = [...m.text.matchAll(/(?<![\w.])\d+(?:\.\d+)?(?![\w])/g)].map((x) => String(Number(x[0])));
+      const nums = [...m.text.matchAll(/(?<![\w.])\d+(?:,\d{3})*(?:\.\d+)?(?![\w])/g)].map((x) => String(Number(x[0].replaceAll(',', ''))));
       for (const x of nums) {
         checkedNumbers++;
         if (!known.has(x) && Number(x) > 12 && !(Number(x) >= 1900 && Number(x) <= 2100 && known.has(x))) issues.push({ id: w.id, kind: 'number-not-in-chart', detail: `band ${m.bandTarget}: "${x}" not in chart data (derived figure or invented)` });

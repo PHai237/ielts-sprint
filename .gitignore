@@ -12,3 +12,5 @@ scripts/local/.gen/
 # TTS toolchain (not committed)
 .venv-tts/
 .tts-cache/
+__pycache__/
+*.pyc

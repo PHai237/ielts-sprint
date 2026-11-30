@@ -18,6 +18,15 @@ export const SKILL_VI: Record<Skill, string> = { listening: 'Listening', reading
 
 export function MistakesPage() {
   const s = useAppState();
+  const [currentVi, setCurrentVi] = useState<Record<string, string>>({});
+  useEffect(() => {
+    let alive = true;
+    const missing = Object.values(s.mistakes).filter((m) => !m.explanationVi && (m.skill === 'reading' || m.skill === 'listening'));
+    if (missing.length) void resolve(missing).then((items) => {
+      if (alive) setCurrentVi(Object.fromEntries(items.flatMap(({ q }) => q.vi ? [[q.id, q.vi.explanation]] : [])));
+    }).catch(() => { /* Existing snapshots remain readable if a data file is unavailable. */ });
+    return () => { alive = false; };
+  }, [s.mistakes]);
   const [skill, setSkill] = useState<'all' | Skill>('all');
   const [status, setStatus] = useState<'open' | 'fixed' | 'all'>('open');
   const all = Object.values(s.mistakes);
@@ -58,7 +67,7 @@ export function MistakesPage() {
             <select className="input w-auto py-1.5" value={skill} onChange={(e) => setSkill(e.target.value as Skill | 'all')} aria-label="Kỹ năng"><option value="all">Tất cả kỹ năng</option>{(['listening', 'reading', 'grammar', 'vocab'] as Skill[]).map((k) => <option key={k} value={k}>{SKILL_VI[k]}</option>)}</select>
             <select className="input w-auto py-1.5" value={status} onChange={(e) => setStatus(e.target.value as 'open' | 'fixed' | 'all')} aria-label="Trạng thái"><option value="open">Chưa sửa ({open.length})</option><option value="fixed">Đã sửa</option><option value="all">Tất cả</option></select>
           </div>
-          <div className="space-y-2">{list.map((m) => <MistakeRow key={m.id} m={m} />)}</div>
+          <div className="space-y-2">{list.map((m) => <MistakeRow key={m.id} m={m.explanationVi || !currentVi[m.id] ? m : { ...m, explanationVi: currentVi[m.id] }} />)}</div>
           {!list.length && <Empty title="Không có mục phù hợp" />}
         </>
       )}

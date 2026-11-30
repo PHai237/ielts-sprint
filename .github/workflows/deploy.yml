@@ -79,8 +79,11 @@ jobs:
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
       - name: E2E (Playwright)
+        timeout-minutes: 5
         run: |
-          npx vite preview --port 4173 --strictPort &
+          node node_modules/vite/bin/vite.js preview --port 4173 --strictPort &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
           for i in $(seq 1 30); do curl -sf http://localhost:4173/ >/dev/null && break; sleep 1; done
           BASE_URL=http://localhost:4173/ npm run e2e
       - name: Pages subpath and offline checks

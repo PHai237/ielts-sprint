@@ -1,5 +1,7 @@
 # Static listening audio (Kokoro-82M)
 
+> Release update 01/12/2026: 19 Kokoro parts + 5 original MP3s decoded independently; 115 lines of three actual shipping MP3s checked with local ASR. `ls_05_p1` was regenerated after a weekday/date contradiction was repaired. No human listening or native pronunciation approval. See [FINAL_REVIEW_V1.1.md](FINAL_REVIEW_V1.1.md) and `generated/final-asr.json`.
+
 Everything here is **synthetic practice audio**. It is not an official IELTS recording, and the app says so wherever it plays.
 
 ## What ships

@@ -1,0 +1,165 @@
+[
+  {
+    "file": "audio/ielts-ai-dataset/aid-band8-test1/section-1.mp3",
+    "bytes": 2365293,
+    "duration": 295.568,
+    "decoded": true
+  },
+  {
+    "file": "audio/ielts-ai-dataset/aid-band8-test1/section-2.mp3",
+    "bytes": 1861293,
+    "duration": 232.58,
+    "decoded": true
+  },
+  {
+    "file": "audio/ielts-ai-dataset/aid-band8-test1/section-3.mp3",
+    "bytes": 2609325,
+    "duration": 326.07,
+    "decoded": true
+  },
+  {
+    "file": "audio/ielts-ai-dataset/aid-band8-test1/section-4.mp3",
+    "bytes": 1939821,
+    "duration": 242.4,
+    "decoded": true
+  },
+  {
+    "file": "audio/ielts-ai-dataset/aid-mock1/section-1.mp3",
+    "bytes": 1027245,
+    "duration": 128.32,
+    "decoded": true
+  },
+  {
+    "file": "audio/kokoro/ls_02_p1.690a123b.mp3",
+    "bytes": 2470125,
+    "duration": 308.703833,
+    "decoded": true,
+    "nonSilentLines": 50
+  },
+  {
+    "file": "audio/kokoro/ls_02_p2.ac4330d3.mp3",
+    "bytes": 2084205,
+    "duration": 260.449167,
+    "decoded": true,
+    "nonSilentLines": 21
+  },
+  {
+    "file": "audio/kokoro/ls_02_p3.68b00c40.mp3",
+    "bytes": 2817261,
+    "duration": 352.095083,
+    "decoded": true,
+    "nonSilentLines": 53
+  },
+  {
+    "file": "audio/kokoro/ls_02_p4.af712a47.mp3",
+    "bytes": 2086125,
+    "duration": 260.688292,
+    "decoded": true,
+    "nonSilentLines": 20
+  },
+  {
+    "file": "audio/kokoro/ls_03_p1.232b0ac5.mp3",
+    "bytes": 2356461,
+    "duration": 294.489333,
+    "decoded": true,
+    "nonSilentLines": 45
+  },
+  {
+    "file": "audio/kokoro/ls_03_p2.55219773.mp3",
+    "bytes": 2268525,
+    "duration": 283.486458,
+    "decoded": true,
+    "nonSilentLines": 23
+  },
+  {
+    "file": "audio/kokoro/ls_04_p1.6b4a268e.mp3",
+    "bytes": 2447853,
+    "duration": 305.914667,
+    "decoded": true,
+    "nonSilentLines": 48
+  },
+  {
+    "file": "audio/kokoro/ls_04_p2.71e0c43d.mp3",
+    "bytes": 2280045,
+    "duration": 284.93175,
+    "decoded": true,
+    "nonSilentLines": 20
+  },
+  {
+    "file": "audio/kokoro/ls_05_p1.002b06d2.mp3",
+    "bytes": 2374701,
+    "duration": 296.76675,
+    "decoded": true,
+    "nonSilentLines": 45
+  },
+  {
+    "file": "audio/kokoro/ls_05_p2.a56aa9e0.mp3",
+    "bytes": 2298669,
+    "duration": 287.256875,
+    "decoded": true,
+    "nonSilentLines": 21
+  },
+  {
+    "file": "audio/kokoro/ls_06_p1.7753451e.mp3",
+    "bytes": 2338029,
+    "duration": 292.184042,
+    "decoded": true,
+    "nonSilentLines": 42
+  },
+  {
+    "file": "audio/kokoro/ls_06_p2.5900b5c4.mp3",
+    "bytes": 1973037,
+    "duration": 246.557833,
+    "decoded": true,
+    "nonSilentLines": 20
+  },
+  {
+    "file": "audio/kokoro/ls_07_p1.dc3bd988.mp3",
+    "bytes": 2620461,
+    "duration": 327.489417,
+    "decoded": true,
+    "nonSilentLines": 48
+  },
+  {
+    "file": "audio/kokoro/ls_07_p2.7a567831.mp3",
+    "bytes": 2058093,
+    "duration": 257.187917,
+    "decoded": true,
+    "nonSilentLines": 20
+  },
+  {
+    "file": "audio/kokoro/ls_08_p1.7fdf9030.mp3",
+    "bytes": 2630445,
+    "duration": 328.735042,
+    "decoded": true,
+    "nonSilentLines": 51
+  },
+  {
+    "file": "audio/kokoro/ls_t1_p1.572a1f52.mp3",
+    "bytes": 2228397,
+    "duration": 278.479292,
+    "decoded": true,
+    "nonSilentLines": 47
+  },
+  {
+    "file": "audio/kokoro/ls_t1_p2.d606fa40.mp3",
+    "bytes": 2563629,
+    "duration": 320.396375,
+    "decoded": true,
+    "nonSilentLines": 30
+  },
+  {
+    "file": "audio/kokoro/ls_t1_p3.f0b2a17e.mp3",
+    "bytes": 2764653,
+    "duration": 345.50425,
+    "decoded": true,
+    "nonSilentLines": 48
+  },
+  {
+    "file": "audio/kokoro/ls_t1_p4.89e87b54.mp3",
+    "bytes": 2700333,
+    "duration": 337.471417,
+    "decoded": true,
+    "nonSilentLines": 31
+  }
+]

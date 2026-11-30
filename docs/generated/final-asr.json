@@ -1,0 +1,102 @@
+{
+  "asrModel": "base.en",
+  "parts": {
+    "ls_t1_p1": {
+      "lines": 47,
+      "meanSimilarity": 0.94,
+      "linesBelow085": [
+        {
+          "line": 6,
+          "ratio": 0.5,
+          "ref": "It's Okafor.",
+          "asr": "It's Ocophone."
+        },
+        {
+          "line": 8,
+          "ratio": 0.57,
+          "ref": "Of course. O. K. A. F. O. R. Okafor.",
+          "asr": "Of course, O-K-I-F-O-R, O-K-A-F-N."
+        },
+        {
+          "line": 12,
+          "ratio": 0.63,
+          "ref": "Yes, it's twenty-seven Bellfield Road. Bellfield — that's B. E. L. L. F. I. E. L. D. — Road, Northgate.",
+          "asr": "Yes, it's 27 Balfield Road. Balfield, that's B-E-L-L-F-I-E-L-D Road, Northgate."
+        },
+        {
+          "line": 22,
+          "ratio": 0.69,
+          "ref": "Tuesday would be — hmm, no, sorry, I've got five-a-side on Tuesdays. Thursday, please.",
+          "asr": "Tuesday would be, who knows, sorry. I've got five aside on Tuesday's. Thursday, please."
+        },
+        {
+          "line": 29,
+          "ratio": 0.83,
+          "ref": "So, the full fee for a ten-week term is 96 pounds.",
+          "asr": "So the full fee for a 10-week term is £96."
+        }
+      ],
+      "file": "audio/kokoro/ls_t1_p1.572a1f52.mp3",
+      "sha256": "5f6f17ac5a9d5590cacb423a475e7d80a7c3eee4b42d7a636e388711ea51ed1d"
+    },
+    "ls_03_p2": {
+      "lines": 23,
+      "meanSimilarity": 0.953,
+      "linesBelow085": [
+        {
+          "line": 1,
+          "ratio": 0.71,
+          "ref": "Now listen carefully and answer questions eleven to fifteen.",
+          "asr": "Now listen carefully and answer questions, 11-15."
+        },
+        {
+          "line": 12,
+          "ratio": 0.75,
+          "ref": "Now listen and answer questions sixteen to twenty.",
+          "asr": "Now listen and answer questions 16 to 20."
+        }
+      ],
+      "file": "audio/kokoro/ls_03_p2.55219773.mp3",
+      "sha256": "142bbbe0536e658338f40f9753a5be260e84c5dd987f233cdbcb84a57f95cb57"
+    },
+    "ls_05_p1": {
+      "lines": 45,
+      "meanSimilarity": 0.912,
+      "linesBelow085": [
+        {
+          "line": 6,
+          "ratio": 0,
+          "ref": "Doust.",
+          "asr": "Doused"
+        },
+        {
+          "line": 12,
+          "ratio": 0,
+          "ref": "Four nine, double two, one six.",
+          "asr": "492216"
+        },
+        {
+          "line": 15,
+          "ratio": 0.75,
+          "ref": "Tuesday the fifth, yeah.",
+          "asr": "Tuesday the 5th, yeah."
+        },
+        {
+          "line": 19,
+          "ratio": 0.78,
+          "ref": "I got on at Coombe Vale and I got off at Marrindale.",
+          "asr": "I got on at Coomveil and I got off at Marindale."
+        },
+        {
+          "line": 29,
+          "ratio": 0.8,
+          "ref": "Now listen and answer questions seven to ten.",
+          "asr": "Now listen and answer questions 7-10."
+        }
+      ],
+      "file": "audio/kokoro/ls_05_p1.002b06d2.mp3",
+      "sha256": "e288597ee801160a0568b173f38c97212bc2e73c59000fd39b057b7f57a779bc"
+    }
+  },
+  "note": "115 lines from the actual shipped MP3s; base.en INT8 CPU, local model only. Below-threshold flags include numeral-format differences (492216 is the correct phone/reference digits), proper names and spelling uncertainty. No human listening or pronunciation certification. ls_05_p1 rerun after transcript correction."
+}

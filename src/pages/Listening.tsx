@@ -5,6 +5,7 @@ import { QuestionGroupView, QuestionNav, ScoreSummary } from '../components/Ques
 import { TimerChip } from '../components/TimerChip';
 import { Badge, Empty, ErrorBox, Loading, Modal, Notice, PageHeader, cx } from '../components/ui';
 import { listeningBand } from '../lib/bands';
+import { reviewedQuestions } from '../lib/contentQuality';
 import { asset } from '../lib/base';
 import { useData } from '../lib/data';
 import { audioCacheState, downloadAudio, type AudioCacheState } from '../lib/offlineAudio';
@@ -32,10 +33,10 @@ export function ListeningList() {
   if (d.status === 'error') return <ErrorBox message={d.error} />;
   const partById = new Map(d.data.parts.map((p) => [p.id, p]));
   const best = (id: string) => s.attempts.filter((a) => a.skill === 'listening' && a.refId === id).sort((a, b) => b.correct / b.total - a.correct / a.total)[0];
-  const partMatches = (p: ListeningPart) => (!partFilter || String(p.part) === partFilter) && (!type || p.groups.some((g) => g.qtype === type));
+  const partMatches = (p: ListeningPart) => (!partFilter || String(p.part) === partFilter) && (!type || p.groups.some((g) => g.qtype === type)) && (!query.has('reviewed') || reviewedQuestions(p.groups.flatMap((g) => g.questions)));
   const isAid = (t: ListeningTest) => t.partIds.every((id) => { const a = partById.get(id)?.audio; return a?.kind === 'file' && a.engine === 'ielts-ai-dataset'; });
-  const fileTests = d.data.tests.filter((t) => t.audioKind === 'file' && (t.partIds.length > 1 || isAid(t)));
-  const speechTests = d.data.tests.filter((t) => t.audioKind !== 'file' && t.partIds.length > 1);
+  const fileTests = d.data.tests.filter((t) => t.audioKind === 'file' && (t.partIds.length > 1 || isAid(t)) && t.partIds.some((id) => partMatches(partById.get(id)!)));
+  const speechTests = d.data.tests.filter((t) => t.audioKind !== 'file' && t.partIds.length > 1 && t.partIds.some((id) => partMatches(partById.get(id)!)));
   const singles = d.data.tests.filter((t) => t.partIds.length === 1 && !isAid(t) && partMatches(partById.get(t.partIds[0]!)!));
   const engineOf = (p: ListeningPart) => (p.audio.kind === 'file' ? (p.audio.engine === 'kokoro' ? 'MP3 Kokoro' : 'MP3 band 8') : 'giọng trình duyệt');
   const sourceLabel = (t: ListeningTest) => {
@@ -144,7 +145,7 @@ function ListeningSession({ test, parts, mode, mockId, refId, title, back }: { t
 
   function submit() {
     const score = gradeAll(questions, sess.answers);
-    const band = questions.length === 40 ? listeningBand(score.correct) : null;
+    const band = questions.length === 40 && reviewedQuestions(questions) ? listeningBand(score.correct) : null;
     setState((s) => recordAttempt(s, { skill: 'listening', refId, title, mode, ...(band !== null && exam ? { band } : {}) }, questions.map((q) => ({ q, result: score.results[q.id]! }))));
     if (mockId) saveMockPart(mockId, 'listening', { testId: test.id, raw: score.correct, total: questions.length, band });
     sess.clear();
@@ -163,8 +164,9 @@ function ListeningSession({ test, parts, mode, mockId, refId, title, back }: { t
       <FocusShell title={title} back={back}>
         <div className="card mx-auto max-w-xl p-6">
           <h1 className="text-xl font-semibold">{title}</h1>
+          {!reviewedQuestions(questions) && <Notice tone="warn" className="mt-3">Bài luyện bổ sung chưa kiểm định đủ đáp án. Vẫn chấm số câu đúng theo key hiện có, nhưng không quy đổi band.</Notice>}
           <ul className="mt-3 space-y-1 text-sm text-slate-600 dark:text-slate-400">
-            <li>• {parts.length} part · {questions.length} câu{questions.length === 40 ? ' (đủ đề, có quy đổi band ước lượng)' : ''}</li>
+            <li>• {parts.length} part · {questions.length} câu{questions.length === 40 && reviewedQuestions(questions) ? ' (đủ đề, có quy đổi band ước lượng)' : ''}</li>
             {exam ? <>
               <li>• <b>Chế độ thi thử:</b> audio chỉ phát <b>một lần</b>, không tua, không xem transcript.</li>
               <li>• Sau khi audio kết thúc, bạn có {REVIEW_SEC / 60} phút kiểm tra rồi bài tự nộp.</li>
@@ -191,8 +193,8 @@ function ListeningSession({ test, parts, mode, mockId, refId, title, back }: { t
       {result && (
         <>
           <ScoreSummary correct={result.correct} total={result.total} extra={
-            <div><div className="text-xs font-medium uppercase text-slate-500">Band ước lượng</div><div className="text-3xl font-semibold">{questions.length === 40 ? listeningBand(result.correct) : '—'}</div>
-              <div className="max-w-xs text-xs text-slate-500">{questions.length === 40 ? 'Theo bảng quy đổi tham khảo; ngưỡng thật thay đổi theo đề.' : 'Chỉ quy đổi band cho đề đủ 40 câu.'}</div></div>
+            <div><div className="text-xs font-medium uppercase text-slate-500">Band ước lượng</div><div className="text-3xl font-semibold">{questions.length === 40 && reviewedQuestions(questions) ? listeningBand(result.correct) : '—'}</div>
+              <div className="max-w-xs text-xs text-slate-500">{questions.length === 40 && reviewedQuestions(questions) ? 'Theo bảng quy đổi tham khảo; ngưỡng thật thay đổi theo đề.' : 'Chỉ quy đổi band cho đề đủ 40 câu và đã kiểm định đáp án.'}</div></div>
           } />
           <Notice tone="ok" className="mb-4">Câu sai đã vào <Link to="/mistakes" className="underline">Sổ lỗi sai</Link>. Transcript ở cuối trang, câu chứa đáp án được đánh dấu số câu.</Notice>
         </>
@@ -223,8 +225,10 @@ function OfflineAudioButton({ files }: { files: { src: string; bytes: number }[]
   const [err, setErr] = useState('');
   useEffect(() => {
     let alive = true;
-    if (files.length) void audioCacheState(files.map((f) => f.src)).then((v) => { if (alive) setStateLocal(v); });
-    return () => { alive = false; };
+    const refresh = () => { if (files.length) void audioCacheState(files.map((f) => f.src)).then((v) => { if (alive) setStateLocal(v); }); };
+    refresh();
+    navigator.serviceWorker?.addEventListener('controllerchange', refresh);
+    return () => { alive = false; navigator.serviceWorker?.removeEventListener('controllerchange', refresh); };
   }, [key]);
   if (!files.length || !state) return null;
   const mb = (files.reduce((n, f) => n + f.bytes, 0) / 1_048_576).toFixed(1);
@@ -255,6 +259,7 @@ function Transcript({ part }: { part: ListeningPart }) {
   const times = file?.lineTimes;
   const audioRef = useRef<HTMLAudioElement>(null);
   const stopAt = useRef<number | null>(null);
+  const clipSeek = useRef<number | null>(null);
   const [now, setNow] = useState<number | null>(null);
   const lineAt = (t: number) => (times ? times.findIndex(([a, b]) => t >= a - 0.05 && t < b + 0.35) : -1);
   const playLine = (i: number) => {
@@ -262,6 +267,7 @@ function Transcript({ part }: { part: ListeningPart }) {
     const span = times?.[i];
     if (!a || !span) return;
     stopAt.current = span[1] + 0.25;
+    clipSeek.current = span[0];
     a.currentTime = span[0];
     void a.play();
   };
@@ -276,7 +282,11 @@ function Transcript({ part }: { part: ListeningPart }) {
             const i = lineAt(t);
             setNow(i >= 0 && !e.currentTarget.paused ? i : null);
           }}
-          onPause={() => setNow(null)} onSeeked={() => { stopAt.current = null; }} />
+          onPause={() => setNow(null)} onSeeked={(e) => {
+            // The seek initiated by playLine must retain its stop boundary.
+            if (clipSeek.current === null || Math.abs(e.currentTarget.currentTime - clipSeek.current) > 0.5) stopAt.current = null;
+            clipSeek.current = null;
+          }} />
       )}
       <div className="space-y-2 text-sm leading-6">
         {part.lines.map((l, i) => (
@@ -315,7 +325,7 @@ function ListeningPlayer({ parts, exam, extra, setExtra, onAllEnded, forceSpeech
   const lastSave = useRef(0);
   const advanceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const holdTimer = useRef<ReturnType<typeof setInterval> | null>(null);
-  const heldRef = useRef(new Set<string>());
+  const heldRef = useRef(new Set<string>(Array.isArray(extra.held) ? extra.held.filter((v): v is string => typeof v === 'string') : []));
   const [holdLeft, setHoldLeft] = useState<number | null>(null);
 
   const advance = () => {
@@ -370,7 +380,7 @@ function ListeningPlayer({ parts, exam, extra, setExtra, onAllEnded, forceSpeech
       const left = end - Date.now();
       if (left <= 0) {
         if (holdTimer.current) clearInterval(holdTimer.current);
-        holdTimer.current = null; setHoldLeft(null);
+        holdTimer.current = null; setHoldLeft(null); setExtra({ holdEnd: 0 });
         void el.play().then(() => setPlaying(true), () => setError('Không phát tiếp được audio.'));
       } else setHoldLeft(Math.ceil(left / 1000));
     }, 250);
@@ -384,6 +394,11 @@ function ListeningPlayer({ parts, exam, extra, setExtra, onAllEnded, forceSpeech
       return;
     }
     if (!started) setExtra({ started: true });
+    if (exam && !isSpeech(part) && Number(extra.holdEnd) > Date.now() && audioRef.current) {
+      audioRef.current.currentTime = time;
+      startHold(Number(extra.holdEnd) - Date.now(), audioRef.current);
+      return;
+    }
     if (isSpeech(part)) {
       const position = playerRef.current ? playerRef.current.position : line;
       startPart(partIndex, position >= part.lines.length ? 0 : position, 0);
@@ -419,16 +434,24 @@ function ListeningPlayer({ parts, exam, extra, setExtra, onAllEnded, forceSpeech
           onTimeUpdate={(e) => {
             const t = e.currentTarget.currentTime;
             setTime(t);
+            const times = part.audio.kind === 'file' ? part.audio.lineTimes : undefined;
+            const currentLine = times?.findIndex(([, end]) => t < end);
+            if (currentLine !== undefined && currentLine >= 0) setLine(currentLine);
             const holds = part.audio.kind === 'file' ? part.audio.holds : undefined;
             if (exam && holds) {
               const k = holds.findIndex((h, i) => t >= h.at && !heldRef.current.has(`${part.id}:${i}`));
-              if (k >= 0) { heldRef.current.add(`${part.id}:${k}`); e.currentTarget.pause(); startHold(holds[k]!.ms, e.currentTarget); }
+              if (k >= 0) {
+                heldRef.current.add(`${part.id}:${k}`);
+                e.currentTarget.pause();
+                setExtra({ held: [...heldRef.current], holdEnd: Date.now() + holds[k]!.ms, time: t, partIndex });
+                startHold(holds[k]!.ms, e.currentTarget);
+              }
             }
-            if (Date.now() - lastSave.current > 2000) { lastSave.current = Date.now(); setExtra({ time: t, partIndex }); }
+            if (Date.now() - lastSave.current > 2000) { lastSave.current = Date.now(); setExtra({ time: t, partIndex, ...(currentLine !== undefined && currentLine >= 0 ? { line: currentLine } : {}) }); }
           }}
           onEnded={(e) => { if (!exam) { e.currentTarget.currentTime = 0; setTime(0); } setExtra({ time: 0 }); advance(); }}
           onPause={() => setPlaying(false)}
-          onError={() => { setFallback((f) => [...f, part.id]); setError('Không tải được file audio — đã chuyển sang giọng đọc của trình duyệt. Bấm Phát để nghe tiếp.'); setPlaying(false); }}
+          onError={() => { setFallback((f) => [...f, part.id]); setError(`${navigator.onLine ? 'Không tải được file audio.' : 'Bạn đang ngoại tuyến và audio này chưa tải về máy.'} Đã chuyển sang giọng đọc của trình duyệt; giọng có sẵn trên máy mới dùng được ngoại tuyến. Bấm Phát để nghe tiếp.`); setPlaying(false); }}
         />
       )}
       <div className="flex flex-wrap items-center gap-3">

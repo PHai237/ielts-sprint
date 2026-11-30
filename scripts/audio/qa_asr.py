@@ -49,10 +49,13 @@ def main():
     ap.add_argument('--data', default=str(ROOT / 'public/data/listening.json'))
     ap.add_argument('--model', default='base.en')
     ap.add_argument('--report', default=None)
+    ap.add_argument('--cpu-threads', type=int, default=2)
+    ap.add_argument('--local-only', action='store_true')
     args = ap.parse_args()
     import soundfile as sf
     from faster_whisper import WhisperModel
-    model = WhisperModel(args.model, device='cpu', compute_type='int8')
+    print('Loading ASR model', args.model, flush=True)
+    model = WhisperModel(args.model, device='cpu', compute_type='int8', cpu_threads=args.cpu_threads, local_files_only=args.local_only)
     mf = json.loads(Path(args.manifest).read_text(encoding='utf8'))
     data = {p['id']: p for p in json.loads(Path(args.data).read_text(encoding='utf8'))['parts']}
     report = {}
@@ -62,9 +65,10 @@ def main():
         part = data[pid]
         scores, bad = [], []
         for i, (line, (s, t)) in enumerate(zip(part['lines'], e['lineTimes'])):
+            print(pid, 'line', i, flush=True)
             with tempfile.TemporaryDirectory() as td:
                 wav = Path(td) / 'x.wav'
-                subprocess.run([FFMPEG, '-y', '-loglevel', 'error', '-ss', str(max(0, s - 0.15)), '-t', str(t - s + 0.4), '-i', str(mp3), '-ar', '16000', '-ac', '1', str(wav)], check=True)
+                subprocess.run([FFMPEG, '-y', '-loglevel', 'error', '-ss', str(max(0, s - 0.15)), '-t', str(t - s + 0.4), '-i', str(mp3), '-ar', '16000', '-ac', '1', str(wav)], check=True, timeout=30)
                 audio, _sr = sf.read(str(wav), dtype='float32')
                 segs, _ = model.transcribe(audio, language='en', beam_size=5, condition_on_previous_text=False)
                 hyp = ' '.join(x.text for x in segs)

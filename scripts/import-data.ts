@@ -23,7 +23,7 @@ import {
 import { normaliseAnswer, countWords, withinWordLimit } from '../src/lib/scoring';
 import { GRAMMAR_VI } from './content/grammar-vi';
 import { TOPIC_VI, VOCAB_VI } from './content/vocab-vi';
-import { ANSWER_FIXES, TRANSCRIPT_FIXES } from './content/answer-fixes';
+import { ANSWER_FIXES, TRANSCRIPT_FIXES, WRITING_MODEL_FIXES, GRAMMAR_PROMPT_FIXES } from './content/answer-fixes';
 import { loadViOverlays } from './content/vi-loader';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -93,7 +93,9 @@ for (let n = 0; n < 100; n++) WORD_TO_NUM.set(numberWords(n)[0]!, n);
 function digitsVariant(a: string): string | null {
   const t = a.split(' ');
   const n = WORD_TO_NUM.get(t[0]!.toLowerCase());
-  return n === undefined || (t[0]!.toLowerCase() === 'one' && t.length > 1) || /^(hundred|thousand|million|billion|quarters?|halves)$/i.test(t[1] ?? '') ? null : [String(n), ...t.slice(1)].join(' ');
+  // A compound ordinal or spoken clock is not a cardinal followed by a unit.
+  // In particular, never turn twenty-second into 20-second or nine thirty into 9 thirty.
+  return n === undefined || (t.length > 1 && !/^(minutes?|hours?|days?|weeks?|months?|years?|pounds?|dollars?|metres?|meters?|kilometres?|kilometers?|percent)$/i.test(t[1]!)) ? null : [String(n), ...t.slice(1)].join(' ');
 }
 const ORDINALS: Record<string, number> = { first: 1, second: 2, third: 3, fourth: 4, fifth: 5, sixth: 6, seventh: 7, eighth: 8, ninth: 9, tenth: 10, eleventh: 11, twelfth: 12, thirteenth: 13, fourteenth: 14, fifteenth: 15, sixteenth: 16, seventeenth: 17, eighteenth: 18, nineteenth: 19, twentieth: 20, thirtieth: 30 };
 const ord = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' } as Record<number, string>)[n % 10] ?? 'th'}`;
@@ -107,7 +109,7 @@ function formVariants(a: string): string[] {
   const lower = a.toLowerCase();
   if (ORDINALS[lower]) out.push(ord(ORDINALS[lower]!));
   const hy = lower.match(/^([a-z]+)-([a-z]+)$/);
-  if (hy && WORD_TO_NUM.has(hy[1]!) && UNIT.test(hy[2]!)) out.push(`${WORD_TO_NUM.get(hy[1]!)}-${hy[2]}`);
+  if (hy && WORD_TO_NUM.has(hy[1]!) && UNIT.test(hy[2]!) && !ORDINALS[hy[2]!]) out.push(`${WORD_TO_NUM.get(hy[1]!)}-${hy[2]}`);
   const clock = a.match(/^(\d{1,2})[.:](\d{2})$/);
   if (clock) { const h = String(Number(clock[1])); for (const sep of ['.', ':']) { out.push(`${h}${sep}${clock[2]}`); if (Number(clock[1]) < 10) out.push(`0${h}${sep}${clock[2]}`); } }
   const wd = lower.match(WEEKDAY);
@@ -515,6 +517,12 @@ for (const row of jsonl('writing_prompts.jsonl')) {
     .filter((m: Any) => typeof m.band_target === 'number' && m.band_target <= 7)
     .map((m: Any) => ({ bandTarget: m.band_target, label: m.label ?? '', wordCount: m.word_count ?? countWords(m.text), text: m.text, limits: (m.what_caps_it ?? []).map((x: Any) => x.point).filter(Boolean) }));
   const minWords = row.task_type === 'task2' ? 250 : 150;
+  for (const fix of WRITING_MODEL_FIXES.filter((f) => f.id === row.id)) {
+    const model = models.find((m: { bandTarget: number }) => m.bandTarget === fix.band);
+    if (!model || !model.text.includes(fix.find)) throw new Error(`Writing correction no longer matches: ${fix.id}`);
+    model.text = model.text.replace(fix.find, fix.replace);
+    model.wordCount = countWords(model.text);
+  }
   for (const m of models) if (countWords(m.text) < minWords) warnings.push(`${where}: model band ${m.bandTarget} has ${countWords(m.text)} words (< ${minWords})`);
   const w = check(WritingPrompt, {
     id: row.id, task: row.task_type, genre: row.genre, topic: cap(row.topic_id?.replace('topic_', '') ?? ''), difficulty: row.difficulty ?? 1,
@@ -598,6 +606,10 @@ for (const [id, vi] of Object.entries(GRAMMAR_VI)) {
     } else if (it.kind === 'judge' && typeof p.acceptable === 'boolean') {
       items.push({ ...base, kind: 'judge', prompt: p.sentence, options: ['Câu đúng', 'Câu sai'], key: p.acceptable ? 0 : 1 });
     }
+  }
+  for (const item of items) {
+    const fix = GRAMMAR_PROMPT_FIXES[item.id];
+    if (fix) { item.prompt = fix.prompt; item.why = fix.why; }
   }
   const point = check(GrammarPoint, {
     id, titleVi: vi.title, ruleVi: vi.rule, title: g.point_json.grammar_name ?? g.title, cefr: g.cefr_level,

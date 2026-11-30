@@ -2,6 +2,7 @@ import { ArrowRight, CircleCheck, Circle, Download, GraduationCap, Trash2, Uploa
 import { useRef, useState, type ReactNode } from 'react';
 import { Badge, Modal, Notice, PageHeader, cx } from '../components/ui';
 import { isValidBand, overallBand, percent } from '../lib/bands';
+import { reviewedQuestions } from '../lib/contentQuality';
 import { useData } from '../lib/data';
 import { weaknesses } from '../lib/progress';
 import { qtypeVi } from '../lib/qtypes';
@@ -188,6 +189,10 @@ export function MockHub() {
   const current = mocks[0];
   const lTests = listening.status === 'ready' ? listening.data.tests.filter((t) => t.questionCount === 40) : [];
   const rTests = reading.status === 'ready' ? reading.data.tests.filter((t) => t.format === s.settings.format && t.questionCount === 40) : [];
+  const lReviewed = (id: string) => listening.status === 'ready' && reviewedQuestions(listening.data.parts.filter((p) => listening.data.tests.find((t) => t.id === id)?.partIds.includes(p.id)).flatMap((p) => p.groups.flatMap((g) => g.questions)));
+  const rReviewed = (id: string) => reading.status === 'ready' && reviewedQuestions(reading.data.passages.filter((p) => reading.data.tests.find((t) => t.id === id)?.passageIds.includes(p.id)).flatMap((p) => p.groups.flatMap((g) => g.questions)));
+  lTests.sort((a, b) => Number(lReviewed(b.id)) - Number(lReviewed(a.id)));
+  rTests.sort((a, b) => Number(rReviewed(b.id)) - Number(rReviewed(a.id)));
   const [lPick, setLPick] = useState('');
   const [rPick, setRPick] = useState('');
   const [wBand, setWBand] = useState('');
@@ -199,7 +204,7 @@ export function MockHub() {
   return (
     <div>
       <PageHeader title="Thi thử" subtitle="Một bài thi thử đủ 4 kỹ năng, bấm giờ theo format thật. Không hiện đáp án trước khi nộp." actions={<button className="btn btn-primary" onClick={() => createMock()}>Bắt đầu bài thi thử mới</button>} />
-      <Notice className="mb-5">Listening/Reading được chấm tự động và quy đổi band theo bảng tham khảo (ước lượng). Writing/Speaking: nhập band từ đánh giá bên ngoài (giáo viên, AI). Overall chỉ hiện khi đủ cả 4 kỹ năng.</Notice>
+      <Notice className="mb-5">Listening/Reading được chấm tự động; chỉ đề đủ 40 câu đã kiểm định đáp án mới quy đổi band ước lượng. Đề bổ sung chưa kiểm định đủ chỉ có số câu đúng. Writing/Speaking: nhập band từ đánh giá bên ngoài (giáo viên, AI). Overall chỉ hiện khi đủ cả 4 kỹ năng.</Notice>
       {!current ? <div className="card p-6 text-center"><p className="font-medium">Chưa có bài thi thử nào.</p><p className="mt-1 text-sm text-slate-500">Nên làm vào Ngày 5 của lộ trình, trong một buổi liên tục ~3 giờ.</p></div> : (
         <div className="card p-5">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
@@ -210,11 +215,11 @@ export function MockHub() {
           </div>
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
             <MockStep title="1 · Listening (40 câu, ~30–40 phút)" result={current.listening ? `${current.listening.raw}/${current.listening.total} → band ước lượng ${current.listening.band ?? '—'}` : undefined}>
-              <select className="input py-1.5" value={lId} onChange={(e) => setLPick(e.target.value)} aria-label="Chọn đề Listening">{lTests.map((t) => <option key={t.id} value={t.id}>{t.title}{usedL.has(t.id) ? ' (đã làm)' : ''}</option>)}</select>
+              <select className="input py-1.5" value={lId} onChange={(e) => setLPick(e.target.value)} aria-label="Chọn đề Listening">{lTests.map((t) => <option key={t.id} value={t.id}>{t.title}{!lReviewed(t.id) ? ' (bổ sung, không band)' : ''}{usedL.has(t.id) ? ' (đã làm)' : ''}</option>)}</select>
               <Link className="btn btn-primary" to={`/listening/${lId}?mode=mock&mock=${current.id}`}>Làm</Link>
             </MockStep>
             <MockStep title="2 · Reading (40 câu, 60 phút)" result={current.reading ? `${current.reading.raw}/${current.reading.total} → band ước lượng ${current.reading.band ?? '—'} (${current.reading.format === 'academic' ? 'Academic' : 'GT'})` : undefined}>
-              <select className="input py-1.5" value={rId} onChange={(e) => setRPick(e.target.value)} aria-label="Chọn đề Reading">{rTests.map((t) => <option key={t.id} value={t.id}>{t.title}{usedR.has(t.id) ? ' (đã làm)' : ''}</option>)}</select>
+              <select className="input py-1.5" value={rId} onChange={(e) => setRPick(e.target.value)} aria-label="Chọn đề Reading">{rTests.map((t) => <option key={t.id} value={t.id}>{t.title}{!rReviewed(t.id) ? ' (bổ sung, không band)' : ''}{usedR.has(t.id) ? ' (đã làm)' : ''}</option>)}</select>
               <Link className="btn btn-primary" to={`/reading/t/${rId}?mode=mock&mock=${current.id}`}>Làm</Link>
             </MockStep>
             <MockStep title="3 · Writing (2 tasks, 60 phút)" result={current.writing ? `band ${current.writing.band} (nhập ngoài)` : undefined}>

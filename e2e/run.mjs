@@ -39,6 +39,13 @@ async function onboard(page, { format = 'academic', name = 'Lan' } = {}) {
 }
 
 const browser = await launch(['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream']);
+let plain;
+const watchdog = setTimeout(() => {
+  console.error('E2E suite exceeded 240 seconds; closing browsers');
+  const force = setTimeout(() => process.exit(1), 10000);
+  Promise.allSettled([browser.close(), plain?.close()]).finally(() => { clearTimeout(force); process.exit(1); });
+}, 240000);
+try {
 console.log(`E2E against ${BASE}`);
 
 /* ---------------------------------------------------------------- onboarding + dashboard */
@@ -200,12 +207,21 @@ await step('grammar mix: 15 items graded with Vietnamese rule', async () => {
 
 /* ---------------------------------------------------------------- mistakes retry */
 await step('mistake notebook: stats and retry marks a corrected answer as fixed', async () => {
+  // A v1.0 snapshot lacks explanationVi: current sidecars must still be available.
+  await page.evaluate(() => {
+    const s = JSON.parse(localStorage.getItem('ielts-sprint:v1'));
+    for (const m of Object.values(s.mistakes)) delete m.explanationVi;
+    localStorage.setItem('ielts-sprint:v1', JSON.stringify(s));
+  });
   await page.goto(url('/mistakes'));
+  await page.reload();
   assert(await page.getByText('Lỗi thường gặp của bạn').isVisible(), 'stats');
+  await page.getByText('Giải thích tiếng Việt (AI hỗ trợ)', { exact: true }).first().waitFor();
   await page.goto(url('/mistakes/retry?skill=reading'));
   await page.waitForSelector('[id="q-rp_a1-6"]');
   await page.locator('[id="q-rp_a1-6"] input').fill('widened');
   await page.getByRole('button', { name: 'Chấm điểm' }).click();
+  await page.getByText('Lời giải tiếng Việt do AI hỗ trợ biên soạn, không phải bản chữa chính thức.', { exact: true }).first().waitFor();
   const s = await ls(page);
   assert(s.mistakes['rp_a1-6'].status === 'fixed', 'rp_a1-6 fixed');
   assert(['rp_a1', 'rt_academic_1'].includes(s.mistakes['rp_a1-6'].refId), `original refId kept, got ${s.mistakes['rp_a1-6'].refId}`);
@@ -274,7 +290,7 @@ await ctx.close();
 await browser.close();
 
 /* ---------------------------------------------------------------- permission denied + no speech */
-const plain = await launch();
+plain = await launch();
 await step('speaking: microphone permission denied shows a clear message', async () => {
   const { ctx: c2, page: p2 } = await newPage(plain);
   await onboard(p2);
@@ -331,4 +347,8 @@ await step('dark mode renders', async () => {
 await plain.close();
 
 console.log(`\n${passed} passed, ${failures.length} failed`);
-process.exit(failures.length ? 1 : 0);
+process.exitCode = failures.length ? 1 : 0;
+} finally {
+  clearTimeout(watchdog);
+  await Promise.allSettled([browser.close(), plain?.close()]);
+}
