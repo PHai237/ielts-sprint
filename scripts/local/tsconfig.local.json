@@ -1,0 +1,20 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "types": [],
+    "typeRoots": [],
+    "paths": {},
+    "jsxImportSource": "react"
+  },
+  "include": [
+    "../../src",
+    "../../tests",
+    "../../scripts/import-data.ts",
+    "../../scripts/content",
+    "./types/*.d.ts",
+    "../../node_modules/@types/node/index.d.ts"
+  ],
+  "exclude": [
+    "../../src/vite-env.d.ts"
+  ]
+}

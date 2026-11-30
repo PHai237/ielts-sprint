@@ -1,0 +1,93 @@
+# Build, test and deploy the static site to GitHub Pages.
+# One-time setup: repository Settings → Pages → Source: "GitHub Actions".
+name: Deploy to GitHub Pages
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Lint
+        run: npm run lint
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Unit + dataset tests
+        run: npm test
+      - name: Build
+        run: npm run build
+      - name: Check build output (data, audio, relative asset paths)
+        run: |
+          test -f dist/index.html
+          test -f dist/data/manifest.json
+          test -f dist/data/reading.json
+          test -f dist/audio/ielts-ai-dataset/aid-band8-test1/section-1.mp3
+          test -f dist/.nojekyll
+          ! grep -q 'src="/assets' dist/index.html
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: ./dist
+
+  deploy:
+    needs: [build, quality]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/configure-pages@v5
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4
+
+  # Required browser checks against the artifact that will be deployed.
+  quality:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --no-audit --no-fund
+      - uses: actions/download-artifact@v4
+        with:
+          name: github-pages
+          path: .pages-artifact
+      - name: Extract the deploy artifact
+        run: mkdir -p dist && tar -xf .pages-artifact/artifact.tar -C dist
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+      - name: E2E (Playwright)
+        run: |
+          npx vite preview --port 4173 --strictPort &
+          for i in $(seq 1 30); do curl -sf http://localhost:4173/ >/dev/null && break; sleep 1; done
+          BASE_URL=http://localhost:4173/ npm run e2e
+      - name: Pages subpath and offline checks
+        run: npm run e2e:production
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-screenshots
+          path: .e2e/shots

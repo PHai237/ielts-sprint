@@ -1,0 +1,10 @@
+node_modules/
+dist/
+dist-local/
+.e2e/
+.review/
+*.log
+.DS_Store
+.env
+.env.*
+scripts/local/.gen/

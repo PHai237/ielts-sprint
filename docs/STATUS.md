@@ -1,0 +1,117 @@
+# Status — production review, 2026-11-30
+
+## Current verified state (supersedes the archived sandbox report below)
+
+MVP reviewed and repaired with its existing UI and static React/Vite architecture preserved. **Real Vite production build passed.** Prepared for GitHub Pages; **not deployed**. The supplied workspace has no `.git` or remote, so Git diff/commit/push and actual GitHub Actions/Pages execution were not verified.
+
+See [REVIEW_REPORT.md](REVIEW_REPORT.md) for findings, evidence, content amendments, TTS research and deploy instructions.
+
+### Checks actually run on Windows
+
+Node 24.21.0, npm 12.2.1, Playwright 1.65.1, Chromium 159.0.8154.6. CI is configured for Node 22 on Ubuntu; that environment has not run here.
+
+| Check | Actual result |
+|---|---|
+| `npm install` | Passed; created lockfile |
+| `npm ci` | Passed (after stopping Vite preview, which initially locked a native dependency on Windows) |
+| `npm run lint` | Passed, 0 errors/warnings |
+| `npm run typecheck` | Passed using real dependencies and `@types/react` 19.3.3; no handwritten JSX types |
+| `npm test` | **57/57 passed** |
+| `npm run build` | **Passed**, Vite 6.4.6; JS 531.82 kB (gzip 161.62 kB), CSS 45.83 kB (gzip 8.59 kB) |
+| `BASE_URL=http://127.0.0.1:4173/ npm run e2e` | **23/23 passed**, against the final Vite build |
+| `npm run e2e:production` | **6/6 passed**: strict Pages subpath, MP3 replay, offline reload/data/audio/206 ranges, native voice availability measurement, simulated speech practice and full 4-part mock sequencing/review/auto-submit |
+| `npm audit` | **0 vulnerabilities** after upgrading Zod to 4.6.7 and rerunning validation |
+| Data regeneration | Passed from both pinned source commits, `--skip-audio`; ffprobe measured originals, existing five MP3s retained; counts unchanged |
+| Browser layout | 9 routes × 3 viewports (390×844, 1280×800, 1920×1080), no horizontal overflow; dark mode; screenshots in `.e2e/shots/` |
+
+### Fixes in this review
+
+- Lockfile, lint and required CI gates. Deploy waits for both build and quality. Quality tests the actual uploaded deploy artifact; PRs never deploy.
+- Versioned, repo-scoped service worker for offline data/images/MP3, including byte-range responses for audio. Final dist: 24 files, 13,561,406 bytes.
+- Speech cancellation while voices load; guard no longer silently skips dialogue; paused rewind and replay after completion; pending part transition cleaned on exit; MP3 replay after end.
+- Full nested progress-import validation with file size/date checks, instead of accepting malformed state.
+- Plan respects budgets without shrinking timed mocks; insufficient time explicitly means individual skills.
+- Dashboard Overall uses one mock, not skill bands combined across different mocks; empty-state stats and L/R estimate labels corrected.
+- Importer clarifies two GT stems and the parking-space question, fixes a transcript time interval and the pickup cue, adds 15 manually checked MP3 choice cues. Same answer keys/counts. Dataset tests now actually assert every Reading evidence quote/anchor and actual test question counts.
+- Attribution/licence link and licence text included; all AI/synthetic disclosures retained.
+
+### Limits still requiring honest qualification
+
+- Native Chromium returned **0 English voices**. Speech order/pause/mock behavior passed with a simulated engine; **actual voice quality/accent/pronunciation has not been heard and approved** on the learner's devices. 415/460 Listening questions still depend on browser TTS. Offline speech requires a suitable local English voice.
+- Speaking E2E uses a fake microphone. Real microphones, iPhone/Android, Safari/Firefox and the deployed HTTPS URL remain unverified.
+- Automated consistency checks cover all 1,051 L/R questions; semantic review sampled passages/scripts and found the amendments above. No claim of full expert validation of the bank or model-answer bands.
+- No new generated MP3s: Piper preparation-time generation was researched, but voice/dataset rights and audible quality need verification before shipping. This is optional follow-up, not a deploy prerequisite.
+- Offline use needs HTTPS/localhost and a completed first cache download (~13.56 MB). External official resources need internet. Close older tabs to activate an updated build; browser storage can be cleared/evicted. Recordings remain in memory until downloaded.
+- Build emits two harmless dependency comment-annotation warnings; npm reports ESLint 9 as out of support. No runtime error was observed in E2E.
+- Existing source exclusions remain: `rt_gt_03` has 39 questions, so no band; missing map image/three source audio sections stay excluded.
+
+### Deploy next
+
+1. Create/use the user's GitHub repository, commit source plus lockfile (exclude `.review/`, `.e2e/`, `dist/`, `node_modules/`).
+2. Enable Pages → GitHub Actions, push `main`, require **build + quality** to succeed before deploy.
+3. Verify real `/<repo>/#/...` reload, audio/assets, learner-device English voice and microphone; test airplane-mode reload after caching. See `REVIEW_REPORT.md` for the complete checklist.
+
+---
+
+## Archived report from the original offline scaffold (not current verification)
+
+The following records the earlier environment and known limitations at that time. Its missing-lockfile/real-typecheck/deploy-gate statements and next steps are superseded by the production review above.
+
+## Done (usable now)
+
+| Area | What works |
+|---|---|
+| Onboarding | name, Academic/GT, exam date + time (Asia/Ho_Chi_Minh), target band, daily minutes |
+| Dashboard | countdown (VN time), target, today's tasks with auto/manual completion, resume in-progress attempts, skill cards (no numbers until real attempts), weaknesses, mistake count, history, official links |
+| 6-day plan | dated days ending on exam day; tasks dropped/shrunk to fit the daily budget; day before exam capped at 2.5 h; adaptive extra drill for the top weakness; exam-day checklist |
+| Diagnostic | 5 steps (Listening P1, easy Reading, 15 grammar items, short Writing, Speaking P1); results shown as % and weak question types — deliberately no band |
+| Reading | Academic/GT lists by difficulty and type filter; 2-column desktop / tab-switch mobile; highlight (persisted), flag, navigator, count-up or 60-min deadline timer; autosave + refresh recovery; deterministic grading; review with evidence highlighted in the passage, Vietnamese diagnosis, source explanation, "why other options are wrong" |
+| Listening | file audio (MP3) and browser speech (multi-voice) players; practice: replay, −10 s / −2 lines, speed 0.75–1.25, transcript with answer lines after submit; mock: play once, no pause/transcript, auto-advance parts, 2-min check timer then auto-submit; position restored after refresh |
+| Writing | Academic Task 1 (charts rendered from data: bar, grouped, stacked, line, pie, table, process, map, mixed — each with table view), GT letters, Task 2; analysis guide, structure, linkers, common errors (VN); editor with autosave, word count, timer; model answers band ~5–6; 4-criteria self-check; "copy essay + evaluation prompt" for an external AI. No band is generated |
+| Speaking | linked P1/P2/P3 sets; MediaRecorder recording + playback + download; P2 1-min prep → 2-min auto-stop; tips, sample extensions, band 5/6 model answers; self-check. No band/pronunciation score is generated |
+| Vocabulary | 211 entries, VN meaning, IPA, examples, collocations, speech pronunciation, Leitner flashcards, 10-question quiz (both directions) |
+| Grammar | 25 points with VN rule summaries, 173 items, 15-item mixed set, VN rule shown on every answer |
+| Mistake notebook | auto-saved wrong answers (skill, type, given/correct, diagnoses, explanation, count, timestamps, status); stats by diagnosis and question type; weakness ranking; retry of up to 20 open items with context; "practise this type with another passage" links |
+| Mock test | 4 skills; L/R auto-scored with estimated band; W/S band entered from external assessment; Overall only when all four exist, rounded per ielts.org; history table |
+| Settings | theme (light/dark/system), explanation language VN/EN, JSON export/import with schema version, reset, bank counts |
+| Deploy | GitHub Actions → GitHub Pages, relative base + hash routing |
+
+## Not done / limitations
+
+- **No real recorded audio** for 415 of 460 listening questions: they use the browser's speech engine. If the device has no English voice, the player shows a Vietnamese fix-it message; mock tests for those parts cannot be taken on that device. Only 45 questions have MP3 (synthetic TTS, band ~8).
+- Speech playback with real voices was **not verified** in the build sandbox (headless Chrome there has 0 voices). Sequencing/pause/error handling is covered by `tests/speech.test.ts` with a fake engine.
+- Source explanations are English; Vietnamese is provided as a structured summary (location, evidence, diagnosis), not a translation.
+- Difficulty labels come from the sources and are not calibrated; band conversion is an estimate passing through the official ielts.org anchor points only.
+- Recordings live in memory only (lost on reload unless downloaded).
+- Progress is per device/browser (no sync). LocalStorage is limited to ~5 MB; current usage is small (no audio stored).
+- No `package-lock.json` yet (see README).
+
+## Tests actually run (2026-11-30, build sandbox)
+
+Environment note: the sandbox had **no npm registry access**, so Vite, `@types/react`, `lucide-react` and vitest could not be installed. Verification used preinstalled tools instead:
+- build: `node scripts/local/build.mjs` (esbuild + Tailwind 4.3 compiler, same sources; `lucide-react` aliased to the identical Lucide glyphs from `react-icons/lu`)
+- typecheck: `tsc --noEmit -p scripts/local/tsconfig.local.json` (strict, real types for all app logic; **minimal hand-written React typings** — JSX props are loosely typed here). The real `npm run typecheck` with `@types/react` runs in the CI `quality` job and has **not** been run yet.
+- unit tests use `node:test` via `tsx` (same command as `npm test`).
+
+| Check | Result |
+|---|---|
+| Unit + dataset tests (`tsx --test tests/*.test.ts`) | **53 / 53 pass** — answer normalisation, word limits incl. "AND/OR A NUMBER", no fuzzy acceptance, plural/article/spelling/number diagnoses, official band anchors, Academic vs GT tables, overall rounding (6.25→6.5, 3.875→4.0, 6.125→6.0, .75 up, null unless 4 bands), mistake notebook, weakness ranking, plan dates/budget/adaptation, VN timezone, deadline timer drift, export/import, refresh recovery, speech player, dataset schema + key self-grading for all 1,051 questions + cue lines + audio files + pinned commits |
+| Strict typecheck (local config) | **0 errors** |
+| Local production build | OK — app.js 473 KB, app.css 56 KB (minified, before gzip) |
+| E2E (`e2e/run.mjs`, Chrome for Testing 153, headless) | **22 / 22 pass** — onboarding; reading autosave/refresh, highlight persistence, grading 2/13 + spelling diagnosis + evidence + 11 mistakes; reading mock 60:00 deadline and auto-submit after an expired deadline + reload; MP3 playback; listening mock play-once/no transcript/band; writing word count/autosave/clipboard prompt/no fake band; speaking record + playback (fake mic); vocab quiz; grammar mix; retry marks mistake fixed; mock overall 6.25→6.5 only with 4 bands; JSON export → import in a fresh browser; microphone permission denied message; no Web Speech API → graceful notice + speech mock disabled; **no horizontal overflow** on 9 pages at 390×844, 1280×800, 1920×1080; dark mode |
+| Console errors during E2E | none |
+| `vite build`, real `@types/react` typecheck, GitHub Pages deploy | **not run here** (no registry access) — run by the workflow on first push |
+
+## Bugs found and fixed during testing
+
+- Countdown showed `1:00:01` on the first frame after starting a timer (stale clock state).
+- Listening list crashed (temporal dead zone) after adding single parts — caught by E2E.
+- Grid columns expanded past the viewport on mobile when a card contained truncated text.
+- 19 listening answers spoken as words were wrongly rejected by the first import validator; replaced by cue-line number verification.
+- Grammar mix initially picked only meaning-interpretation items; now prefers form-focused items.
+
+## Next steps
+
+1. Push to GitHub, enable Pages (Source: GitHub Actions), check the `quality` job: fix any `@types/react` typecheck messages, commit `package-lock.json`, switch to `npm ci`.
+2. Open the deployed site on the learner's phone and laptop; confirm an English voice exists (Listening → Part 1 → Phát).
+3. Optional content work: record or generate real multi-voice MP3s for the band 5–6 BandReady scripts; translate source explanations to Vietnamese with human review.
