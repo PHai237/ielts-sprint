@@ -21,7 +21,8 @@ export const EXAM = {
   listening: { questions: 35, parts: 3, minutes: 40 },
   reading: { questions: 40, passages: 4, perPassage: 10, minutes: 60 },
   writing: { minutes: 60, task1: { words: 120, weight: 1 / 3, minutes: 20 }, task2: { words: 250, weight: 2 / 3, minutes: 40 } },
-  speaking: { minutes: 12, parts: 3 },
+  /** practiceMinutes = practice suggestion (not an official rule) for Part 1 / Part 2 / Part 3 including preparation */
+  speaking: { minutes: 12, parts: 3, practiceMinutes: [3, 4, 5] },
 } as const;
 
 export const LEVELS: Record<Level, { min: number; practice: number; bac: number; label: string }> = {

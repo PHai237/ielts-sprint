@@ -3,7 +3,7 @@ import { AppShell, useApplyTheme } from './components/Layout';
 import { match, useRoute } from './lib/router';
 import { useAppState } from './lib/store';
 import { GrammarList, GrammarPointPage } from './pages/Grammar';
-import { Dashboard, NotFound, PlanPage, SourcesPage } from './pages/Home';
+import { Dashboard, FormatPage, NotFound, PlanPage, SourcesPage } from './pages/Home';
 import { ListeningList, ListeningSessionPage } from './pages/Listening';
 import { MistakesPage, RetryPage } from './pages/Mistakes';
 import { ReadingList, ReadingPassagePage, ReadingTestPage } from './pages/Reading';
@@ -18,6 +18,7 @@ function resolve(path: string): Page {
   let m: Record<string, string> | null;
   if (path === '/') return { el: <Dashboard /> };
   if (path === '/plan') return { el: <PlanPage /> };
+  if (path === '/format') return { el: <FormatPage /> };
   if (path === '/diagnostic') return { el: <DiagnosticPage /> };
   if (path === '/listening') return { el: <ListeningList /> };
   if ((m = match('/listening/:id', path))) return { el: <ListeningSessionPage testId={m.id!} />, focus: true };
@@ -47,7 +48,7 @@ export function App() {
   const s = useAppState();
   useEffect(() => {
     const t = route.path === '/' ? 'Tổng quan' : route.path.split('/')[1];
-    document.title = `IELTS Sprint 5.5 · ${t}`;
+    document.title = `VSTEP Sprint B1 · ${t}`;
   }, [route.path]);
   if (!s.onboarded) return <Onboarding />;
   const page = resolve(route.path);

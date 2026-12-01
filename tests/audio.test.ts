@@ -20,7 +20,7 @@ const hash = (lines: { speaker: string; text: string }[]) =>
   createHash('sha256').update('[' + lines.map((l) => `[${JSON.stringify(l.speaker)}, ${JSON.stringify(l.text)}]`).join(', ') + ']', 'utf8').digest('hex');
 
 describe('static listening audio', () => {
-  it('has rendered parts (pipeline output present)', () => assert.ok(entries.length >= 2));
+  it('has rendered parts (IELTS archive pipeline output present)', () => assert.ok(entries.length >= 2));
 
   it('every manifest entry points at an existing, unmodified MP3 within size limits', () => {
     for (const [id, e] of entries) {
@@ -72,14 +72,10 @@ describe('static listening audio', () => {
     }
   });
 
-  it('the service worker precaches only flagged core MP3s, not the whole Kokoro bank', () => {
-    const files = ['index.html', 'data/listening.json', 'audio/ielts-ai-dataset/aid-mock1/section-1.mp3', ...entries.map(([, e]) => e.file), 'audio/kokoro/manifest.json'];
-    const pre = precacheList(files, mf);
-    assert.ok(pre.includes('audio/ielts-ai-dataset/aid-mock1/section-1.mp3'), 'original MP3 kept');
-    const kokoroPre = pre.filter((f) => f.startsWith('audio/kokoro/') && f.endsWith('.mp3'));
-    assert.deepEqual(kokoroPre.sort(), entries.filter(([, e]) => e.precache).map(([, e]) => e.file).sort());
-    const mb = kokoroPre.reduce((n, f) => n + statSync(join(ROOT, 'public', f)).size, 0) / 1048576;
-    assert.ok(mb < 8, `precached Kokoro audio is ${mb.toFixed(1)} MB`);
+  it('the service worker never precaches the IELTS archive and precaches only flagged VSTEP MP3s', () => {
+    const files = ['index.html', 'data/vstep-listening.json', 'data/vocab.json', 'data/listening.json', 'data/reading.json', 'audio/ielts-ai-dataset/aid-mock1/section-1.mp3', ...entries.map(([, e]) => e.file), 'audio/kokoro/manifest.json', 'audio/vstep/a.mp3', 'audio/vstep/b.mp3', 'audio/vstep/manifest.json', 'media/bandready/x.png'];
+    const pre = precacheList(files, { parts: { a: { file: 'audio/vstep/a.mp3', precache: true }, b: { file: 'audio/vstep/b.mp3' } } });
+    assert.deepEqual(pre, ['index.html', 'data/vstep-listening.json', 'data/vocab.json', 'audio/vstep/a.mp3']);
   });
 
   it('a test is "file" only when every part has audio, "mixed" when some do', () => {

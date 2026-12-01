@@ -33,7 +33,7 @@ export function GrammarList() {
   const open = new Set(Object.values(st.mistakes).filter((m) => m.skill === 'grammar' && m.status === 'open').map((m) => m.refId));
   return (
     <div>
-      <PageHeader title="Ngữ pháp" subtitle="Các điểm ngữ pháp gây mất điểm nhiều nhất ở band 4.0–6.0, giải thích tiếng Việt + bài tập có chấm." actions={<Link to="/grammar/mix" className="btn btn-primary">Làm 15 câu tổng hợp</Link>} />
+      <PageHeader title="Ngữ pháp" subtitle="Các điểm ngữ pháp hay sai nhất ở trình độ A2–B1, giải thích tiếng Việt + bài tập có chấm." actions={<Link to="/grammar/mix" className="btn btn-primary">Làm 15 câu tổng hợp</Link>} />
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         {d.data.map((g) => {
           const a = stat(g.id);

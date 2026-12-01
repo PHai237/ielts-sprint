@@ -28,6 +28,46 @@ const fail = (msg: string): never => { throw new Error(`build-vstep: ${msg}`); }
 const words = (t: string) => (t.trim() ? t.trim().split(/\s+/).filter((w) => /[A-Za-z0-9]/.test(w)).length : 0);
 const KEYS = ['A', 'B', 'C', 'D'] as const;
 
+/* ------------------------------------------------------------------ answer-key balancing
+ * The authored order of options is not what ships: so that no letter dominates (and a learner cannot guess from position),
+ * every mock gets a deterministic, balanced A–D key sequence. The correct option moves to its target letter, the three
+ * distractors keep their relative order, and every standalone option letter in the Vietnamese notes (outside “quotes”) is remapped.
+ * The build fails if an explanation no longer starts with "Đáp án <new key>". */
+function mulberry(seed: number) { return () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+const seedOf = (str: string) => [...str].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 17);
+function targetKeys(n: number, seed: string): ('A' | 'B' | 'C' | 'D')[] {
+  for (let attempt = 0; attempt < 200; attempt++) {
+    const rnd = mulberry(seedOf(seed) + attempt);
+    const pool = Array.from({ length: n }, (_, i) => KEYS[i % 4]!);
+    for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [pool[i], pool[j]] = [pool[j]!, pool[i]!]; }
+    if (!pool.some((k, i) => i >= 2 && pool[i - 1] === k && pool[i - 2] === k)) return pool;
+  }
+  fail(`cannot balance keys for ${seed}`);
+  return [];
+}
+function remapLetters(text: string, map: Record<string, string>): string {
+  return text.split(/(“[^”]*”)/).map((seg) => (seg.startsWith('“') ? seg : seg.replace(/(?<![\p{L}\p{N}])([A-D])(?![\p{L}\p{N}])/gu, (_m, l: string) => map[l] ?? l))).join('');
+}
+function shuffleMcqs(mcqs: MCQ[], seed: string): MCQ[] {
+  const targets = targetKeys(mcqs.length, seed);
+  return mcqs.map((m, i) => {
+    const to = targets[i]!;
+    const from = m.a;
+    const correctText = m.o[KEYS.indexOf(from)]!;
+    const others = m.o.filter((_, k) => k !== KEYS.indexOf(from));
+    const o: string[] = [];
+    let oi = 0;
+    KEYS.forEach((k) => { o.push(k === to ? correctText : others[oi++]!); });
+    // letter map: old position -> new position
+    const map: Record<string, string> = {};
+    m.o.forEach((text, k) => { map[KEYS[k]!] = KEYS[o.indexOf(text)]!; });
+    const vi = remapLetters(m.vi, map);
+    const trap = m.trap ? remapLetters(m.trap, map) : undefined;
+    if (!vi.startsWith(`Đáp án ${to}`)) fail(`${seed} #${i + 1}: explanation does not start with "Đáp án ${to}" after remapping: ${vi.slice(0, 40)}`);
+    return { ...m, o: o as MCQ['o'], a: to, vi, ...(trap ? { trap } : {}) };
+  });
+}
+
 function question(m: MCQ, id: string, number: number, where: string): Any {
   if (new Set(m.o).size !== 4) fail(`${where}: options are not 4 distinct strings`);
   if (m.vi.length < 60) fail(`${where}: Vietnamese explanation too short`);
@@ -84,14 +124,41 @@ function convLines(c: ConvSrc): Any[] {
   return out;
 }
 
-function buildListening(src: ListeningTestSrc): { parts: Any[]; test: Any } {
-  const parts: Any[] = [];
-  // Part 1: eight short clips, one question each
-  const l1: Any[] = [mk('narrator', 'Part one. You will hear eight short recordings. After each recording, choose the correct answer A, B, C or D. You will hear each recording only once.', 2500)];
-  src.p1.clips.forEach((clip, i) => {
+function part1Lines(clips: { lines: Line[] }[], count: string): Any[] {
+  const l1: Any[] = [mk('narrator', `Part one. You will hear ${count} short recordings. After each recording, choose the correct answer A, B, C or D. You will hear each recording only once.`, 2500)];
+  clips.forEach((clip, i) => {
     l1.push(mk('narrator', `Question ${i + 1}.`, 7000));
     clip.lines.forEach(([s, t], j) => l1.push(mk(s, t, j === clip.lines.length - 1 ? 2500 : 450)));
   });
+  return l1;
+}
+
+/** Short diagnostic: one Part-1-style part with five clips (not a mock). */
+function buildListeningDx(source: { id: string; title: string; p1: ListeningTestSrc['p1'] }): { parts: Any[]; test: Any } {
+  const src = balanceListening(source, source.id);
+  if (src.p1.clips.length !== 5) fail(`${src.id} diagnostic needs 5 clips`);
+  const part = listeningPart(`${src.id}_p1`, 1, 'Part 1 · 5 đoạn nghe ngắn', 'Năm đoạn ngắn độc lập để kiểm tra đầu vào.', src.p1.speakers, part1Lines(src.p1.clips, 'five'),
+    src.p1.clips.map((c) => ({ m: c.q, first: 1 })), { sharedVoices: true });
+  return { parts: [part], test: { id: src.id, title: src.title, partIds: [part.id], questionCount: 5, audioKind: part.audio.kind } };
+}
+
+function balanceListening<T extends { p1: { clips: { q: MCQ }[] }; p2?: { qs: MCQ[] }[]; p3?: { qs: MCQ[] }[] }>(src: T, id: string): T {
+  const flat: MCQ[] = [...src.p1.clips.map((c) => c.q), ...(src.p2 ?? []).flatMap((c) => c.qs), ...(src.p3 ?? []).flatMap((c) => c.qs)];
+  const out = shuffleMcqs(flat, id);
+  let k = 0;
+  return {
+    ...src,
+    p1: { ...src.p1, clips: src.p1.clips.map((c) => ({ ...c, q: out[k++]! })) },
+    ...(src.p2 ? { p2: src.p2.map((c) => ({ ...c, qs: c.qs.map(() => out[k++]!) })) } : {}),
+    ...(src.p3 ? { p3: src.p3.map((c) => ({ ...c, qs: c.qs.map(() => out[k++]!) })) } : {}),
+  };
+}
+
+function buildListening(source: ListeningTestSrc): { parts: Any[]; test: Any } {
+  const src = balanceListening(source, source.id);
+  const parts: Any[] = [];
+  // Part 1: eight short clips, one question each
+  const l1 = part1Lines(src.p1.clips, 'eight');
   if (src.p1.clips.length !== 8) fail(`${src.id} Part 1 needs 8 clips`);
   parts.push(listeningPart(`${src.id}_p1`, 1, 'Part 1 · 8 đoạn nghe ngắn (thông báo, tin nhắn, hội thoại ngắn)', 'Tám đoạn ngắn độc lập, mỗi đoạn một câu hỏi.', src.p1.speakers, l1,
     src.p1.clips.map((c) => ({ m: c.q, first: 1 })), { sharedVoices: true }));
@@ -112,7 +179,10 @@ function buildListening(src: ListeningTestSrc): { parts: Any[]; test: Any } {
 }
 
 /* ------------------------------------------------------------------ reading */
-function buildReading(src: ReadingTestSrc, diagnostic = false): { passages: Any[]; test: Any } {
+function buildReading(source: ReadingTestSrc, diagnostic = false): { passages: Any[]; test: Any } {
+  const bal = shuffleMcqs(source.passages.flatMap((p) => p.qs), source.id);
+  let at = 0;
+  const src: ReadingTestSrc = { ...source, passages: source.passages.map((p) => ({ ...p, qs: p.qs.map((q) => ({ ...q, ...bal[at++]! })) })) };
   let n = 1;
   const passages = src.passages.map((p, pi) => {
     const text = p.paras.join('\n\n');
@@ -178,7 +248,7 @@ function check<T>(schema: { safeParse: (v: unknown) => { success: boolean; data?
 const write = (name: string, data: unknown) => { mkdirSync(join(OUT, 'data'), { recursive: true }); writeFileSync(join(OUT, 'data', name), JSON.stringify(data) + '\n', 'utf8'); };
 
 const listening = LISTENING_TESTS.map(buildListening);
-const dxL = DIAGNOSTIC.listening ? buildListening(DIAGNOSTIC.listening) : null;
+const dxL = DIAGNOSTIC.listening ? buildListeningDx(DIAGNOSTIC.listening) : null;
 const lParts = [...listening.flatMap((l) => l.parts), ...(dxL ? dxL.parts : [])];
 const lTests = [...listening.map((l) => l.test), ...(dxL ? [dxL.test] : [])];
 lParts.forEach((p) => check(ListeningPart, p, p.id));
@@ -205,15 +275,20 @@ write('vstep-reading.json', { passages: rPassages, tests: rTests });
 write('vstep-writing.json', writing);
 write('vstep-speaking.json', speaking);
 
+const isDx = (id: string) => id.includes('_dx');
+const readJson = (f: string): Any => JSON.parse(readFileSync(join(OUT, 'data', f), 'utf8'));
+const vocab: Any[] = readJson('vocab.json');
+const grammar: Any[] = readJson('grammar.json');
 const manifest = {
   schemaVersion: DATA_SCHEMA_VERSION,
   builtAt: new Date().toISOString(),
   sources: [{ id: 'vstep-original', repo: 'scripts/content/vstep (this repository)', commit: 'n/a', license: 'original-CC0-1.0' }],
   counts: {
-    listeningMocks: listening.length, listeningParts: lParts.length, listeningQuestions: qCount(lParts), listeningPartsWithAudio: audioParts,
-    readingMocks: reading.length, readingPassages: rPassages.length, readingQuestions: qCount(rPassages),
-    writingTask1: writing.filter((w) => w.task === 'vstep_task1').length, writingTask2: writing.filter((w) => w.task === 'vstep_task2').length,
+    listeningMocks: listening.length, listeningParts: lParts.filter((p) => !isDx(p.id)).length, listeningQuestions: qCount(lParts.filter((p) => !isDx(p.id))), listeningPartsWithAudio: audioParts, listeningDiagnosticQuestions: qCount(lParts.filter((p) => isDx(p.id))),
+    readingMocks: reading.length, readingPassages: rPassages.filter((p) => !isDx(p.id)).length, readingQuestions: qCount(rPassages.filter((p) => !isDx(p.id))), readingDiagnosticQuestions: qCount(rPassages.filter((p) => isDx(p.id))),
+    writingTask1: writing.filter((w) => w.task === 'vstep_task1' && !isDx(w.id)).length, writingTask2: writing.filter((w) => w.task === 'vstep_task2').length,
     speakingSets: speaking.length,
+    vocabEntries: vocab.length, grammarPoints: grammar.length, grammarItems: grammar.reduce((n: number, g: Any) => n + g.items.length, 0),
   },
   excluded, warnings,
 };

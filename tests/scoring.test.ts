@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { ACADEMIC_READING_TABLE, GENERAL_READING_TABLE, LISTENING_TABLE, OFFICIAL_ANCHORS, listeningBand, overallBand, readingBand } from '../src/lib/bands';
 import { countWords, gradeAnswer, normaliseAnswer, withinWordLimit } from '../src/lib/scoring';
 
 const text = (accepted: string[], maxWords?: number, numbersAllowed = true) => ({
@@ -75,48 +74,4 @@ describe('choice answers', () => {
   const q = { format: 'choice' as const, accepted: ['NOT GIVEN'] };
   it('matches the key case-insensitively', () => assert.ok(gradeAnswer(q, 'not given').correct));
   it('rejects other keys', () => assert.equal(gradeAnswer(q, 'FALSE').correct, false));
-});
-
-describe('band conversion', () => {
-  it('passes through every official ielts.org anchor', () => {
-    for (const [raw, band] of Object.entries(OFFICIAL_ANCHORS.listening)) assert.equal(listeningBand(Number(raw)), band, `L ${raw}`);
-    for (const [raw, band] of Object.entries(OFFICIAL_ANCHORS.academic)) assert.equal(readingBand(Number(raw), 'academic'), band, `AR ${raw}`);
-    for (const [raw, band] of Object.entries(OFFICIAL_ANCHORS.general_training)) assert.equal(readingBand(Number(raw), 'general_training'), band, `GT ${raw}`);
-  });
-  it('Academic and General Training differ for the same raw score', () => {
-    assert.equal(readingBand(30, 'academic'), 7);
-    assert.equal(readingBand(30, 'general_training'), 6);
-  });
-  it('is monotonic and covers 0–40', () => {
-    for (const fn of [listeningBand, (r: number) => readingBand(r, 'academic'), (r: number) => readingBand(r, 'general_training')]) {
-      let prev = -1;
-      for (let r = 0; r <= 40; r++) { const b = fn(r); assert.ok(b >= prev); prev = b; }
-      assert.equal(fn(40), 9);
-      assert.equal(fn(0), 0);
-    }
-  });
-  it('tables are sorted descending', () => {
-    for (const t of [LISTENING_TABLE, ACADEMIC_READING_TABLE, GENERAL_READING_TABLE]) {
-      for (let i = 1; i < t.length; i++) assert.ok(t[i]![0] < t[i - 1]![0] && t[i]![1] < t[i - 1]![1]);
-    }
-  });
-  it('rejects impossible raw scores', () => {
-    assert.throws(() => listeningBand(41));
-    assert.throws(() => listeningBand(12.5));
-  });
-});
-
-describe('overall band rounding (ielts.org examples)', () => {
-  it('6.25 → 6.5', () => assert.equal(overallBand({ listening: 6.5, reading: 6.5, writing: 5, speaking: 7 }), 6.5));
-  it('3.875 → 4.0', () => assert.equal(overallBand({ listening: 4, reading: 3.5, writing: 4, speaking: 4 }), 4));
-  it('6.125 → 6.0', () => assert.equal(overallBand({ listening: 6.5, reading: 6, writing: 6, speaking: 6 }), 6));
-  it('.75 rounds up to the next whole band', () => assert.equal(overallBand({ listening: 6, reading: 6, writing: 5.5, speaking: 5.5 }), 6));
-  it('.625 rounds to .5', () => assert.equal(overallBand({ listening: 5.5, reading: 5.5, writing: 5.5, speaking: 6 }), 5.5));
-  it('returns null unless all four skills have a band', () => {
-    assert.equal(overallBand({ listening: 6, reading: 6, writing: 6 }), null);
-    assert.equal(overallBand({ listening: 6, reading: 6, writing: 6, speaking: null }), null);
-  });
-  it('rejects bands that are not multiples of 0.5', () => {
-    assert.equal(overallBand({ listening: 6.3, reading: 6, writing: 6, speaking: 6 }), null);
-  });
 });

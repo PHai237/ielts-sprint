@@ -26,6 +26,8 @@ export interface Settings {
   /** optional per-skill minimum scores if the school has its own rule */
   minSkill: Partial<Record<ScoredSkill, number>>;
   examDate: string; // YYYY-MM-DD, Asia/Ho_Chi_Minh
+  /** first study day of the quick plan (YYYY-MM-DD); recomputed when the exam date changes */
+  planStart?: string;
   examTime: string; // HH:mm
   dailyMinutes: number;
   theme: 'light' | 'dark' | 'system';
@@ -138,7 +140,8 @@ const strings = z.record(z.string(), z.string());
 const checks = z.record(z.string(), z.boolean());
 const SettingsFile = z.object({
   name: z.string(), level: z.enum(['B1', 'B2', 'C1']),
-  targetScore: band, minSkill: z.record(z.enum(['listening', 'reading', 'writing', 'speaking']), band),
+  planStart: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  targetScore: band, minSkill: z.partialRecord(z.enum(['listening', 'reading', 'writing', 'speaking']), band),
   examDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((v) => {
     const d = new Date(`${v}T00:00:00Z`);
     return Number.isFinite(d.getTime()) && d.toISOString().slice(0, 10) === v;

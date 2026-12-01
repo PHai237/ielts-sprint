@@ -10,7 +10,7 @@ import { asset } from './base';
 export interface AudioCacheState { cached: number; total: number }
 
 const scope = () => new URL('./', document.baseURI).href;
-export const AUDIO_CACHE = () => `ielts-sprint-audio:${scope()}`;
+export const AUDIO_CACHE = () => `vstep-sprint-audio:${scope()}`;
 const absolute = (src: string) => new URL(asset(src), document.baseURI).href;
 
 export const audioCacheSupported = () => typeof caches !== 'undefined' && 'serviceWorker' in navigator && !!navigator.serviceWorker.controller;

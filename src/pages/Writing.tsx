@@ -1,51 +1,40 @@
 import { Check, Copy, Eye, Pause, Play, RotateCcw, Send } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ChartView } from '../components/Chart';
 import { FocusShell } from '../components/Layout';
 import { TimerChip } from '../components/TimerChip';
 import { Badge, Collapsible, Empty, ErrorBox, Loading, Modal, Notice, PageHeader, Tabs, cx } from '../components/ui';
-import { ANALYSE, COMMON_ERRORS, LINKERS, SELF_CHECK, STRUCTURE, TASK_INFO, buildAiPrompt, type TaskKind } from '../content/writingGuide';
-import { isValidBand } from '../lib/bands';
+import { ANALYSE, B1_FRAMES, COMMON_ERRORS, LINKERS, REASON_EXAMPLE, SELF_CHECK, STRUCTURE, TASK_INFO, buildAiPrompt, buildAiPromptBoth, type TaskKind } from '../content/writingGuide';
 import { useData } from '../lib/data';
 import { Link, navigate, useRoute } from '../lib/router';
-import type { ChartSpecT, WritingPrompt } from '../lib/schema';
+import type { WritingPrompt } from '../lib/schema';
 import { useCountdown, useSession } from '../lib/session';
 import { setState, useAppState } from '../lib/store';
 import { uid, type WritingDraft } from '../lib/storage';
 import { formatClock } from '../lib/timer';
+import { isValidScore, writingFromTasks } from '../lib/vstep';
 import { saveMockPart } from './mockStore';
 
 export const wordCount = (t: string) => (t.trim() ? t.trim().split(/\s+/).filter((w) => /[A-Za-z0-9]/.test(w)).length : 0);
 
 const GENRE_VI: Record<string, string> = {
-  bar: 'Biểu đồ cột', grouped_bar: 'Cột nhóm', stacked_bar: 'Cột chồng', line: 'Biểu đồ đường', pie: 'Biểu đồ tròn', table: 'Bảng',
-  process: 'Quy trình', map: 'Bản đồ', mixed: 'Kết hợp', formal: 'Thư trang trọng', semi_formal: 'Thư bán trang trọng', informal: 'Thư thân mật',
-  opinion: 'Đồng ý / Không đồng ý', discussion: 'Thảo luận 2 quan điểm', two_part: 'Câu hỏi 2 phần', problem_solution: 'Vấn đề – Giải pháp', advantages_disadvantages: 'Ưu – Nhược điểm',
+  formal: 'Thư trang trọng', semi_formal: 'Thư bán trang trọng', informal: 'Thư thân mật',
+  opinion: 'Đồng ý / Không đồng ý', discussion: 'Thảo luận 2 quan điểm', problem_solution: 'Vấn đề – Giải pháp', advantages_disadvantages: 'Ưu – Nhược điểm',
 };
-
-export function chartToText(c?: ChartSpecT): string | undefined {
-  if (!c) return undefined;
-  if ('categories' in c) return `${c.title}${c.unit ? ` (${c.unit})` : ''}\n${c.series.map((s) => `${s.name}: ${c.categories.map((k, i) => `${k} = ${s.values[i]}`).join('; ')}`).join('\n')}`;
-  if (c.kind === 'table') return `${c.title}\n${c.rows.map((r) => r.join(' | ')).join('\n')}`;
-  if (c.kind === 'process') return `${c.title}\n${c.steps.map((s, i) => `${i + 1}. ${s.label}`).join('\n')}`;
-  if (c.kind === 'map') return `${c.title}\n${c.snapshots.map((s) => `${s.label}: ${s.features.map((f) => f.label).join(', ')}`).join('\n')}`;
-  return `${c.title}\n${c.panels.map(chartToText).join('\n\n')}`;
-}
 
 export function WritingList() {
   const d = useData('writing');
   const s = useAppState();
   const { query } = useRoute();
-  const [task, setTask] = useState<'task1' | 'task2'>(query.get('task') === 'task1' ? 'task1' : 'task2');
+  const [task, setTask] = useState<'task1' | 'task2'>(query.get('task') === 'task2' ? 'task2' : 'task1');
   if (d.status === 'loading') return <Loading />;
   if (d.status === 'error') return <ErrorBox message={d.error} />;
-  const t1: TaskKind = s.settings.format === 'academic' ? 'ac_task1' : 'gt_task1';
-  const list = d.data.filter((w) => (task === 'task2' ? w.task === 'task2' : w.task === t1)).sort((a, b) => a.difficulty - b.difficulty);
+  const kind: TaskKind = task === 'task1' ? 'vstep_task1' : 'vstep_task2';
+  const list = d.data.filter((w) => w.task === kind && !w.id.includes('_dx'));
   return (
     <div>
-      <PageHeader title="Writing" subtitle={`Đề ${s.settings.format === 'academic' ? 'Academic' : 'General Training'} · có hướng dẫn phân tích đề, dàn ý, bài mẫu band 6 và checklist tự chấm.`} />
-      <Notice className="mb-4">Website <b>không tự chấm band</b> bài viết. Sau khi viết, bấm “Sao chép bài + prompt đánh giá” để dán sang ChatGPT/Gemini hoặc gửi giáo viên, rồi nhập điểm ở trang Thi thử nếu cần.</Notice>
-      <Tabs className="mb-4" value={task} onChange={setTask} items={[{ value: 'task2', label: 'Task 2 · Essay' }, { value: 'task1', label: s.settings.format === 'academic' ? 'Task 1 · Biểu đồ' : 'Task 1 · Viết thư' }]} />
+      <PageHeader title="Writing" subtitle="VSTEP.3-5 Writing: 60 phút, 2 bài. Task 1 email/thư ~120 từ (1/3 điểm), Task 2 essay ~250 từ (2/3 điểm)." />
+      <Notice className="mb-4">Website <b>không tự chấm điểm</b> bài viết. Sau khi viết, bấm “Sao chép bài + prompt chấm VSTEP” để dán sang AI hoặc gửi giáo viên, rồi nhập điểm nhận được ở trang Thi thử nếu cần. Bài mẫu là bài tham khảo mức B1 tự soạn, không phải bài đã được chấm.</Notice>
+      <Tabs className="mb-4" value={task} onChange={setTask} items={[{ value: 'task1', label: `Task 1 · Email/thư (${d.data.filter((w) => w.task === 'vstep_task1' && !w.id.includes('_dx')).length})` }, { value: 'task2', label: `Task 2 · Essay (${d.data.filter((w) => w.task === 'vstep_task2').length})` }]} />
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         {list.map((w) => {
           const draft = s.writing[w.id];
@@ -64,31 +53,43 @@ export function WritingList() {
 
 function PromptPanel({ w, showGuide = true }: { w: WritingPrompt; showGuide?: boolean }) {
   const kind = w.task as TaskKind;
+  const vi = w.vi;
   return (
     <div className="space-y-4">
       <div className="rounded-lg border border-slate-200 bg-white p-4 text-[15px] leading-7 dark:border-slate-800 dark:bg-slate-900">
-        <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">{TASK_INFO[kind].label} · khoảng {TASK_INFO[kind].minutes} phút · tối thiểu {TASK_INFO[kind].minWords} từ</p>
-        <p className="whitespace-pre-line">{w.prompt}</p>
+        <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">{TASK_INFO[kind].label} · khoảng {TASK_INFO[kind].minutes} phút · khoảng {TASK_INFO[kind].words} từ · {TASK_INFO[kind].weight}</p>
+        <p className="whitespace-pre-line">{w.prompt.split('\n')[0]}</p>
         {w.letterBullets && <ul className="mt-2 list-disc pl-6">{w.letterBullets.map((b) => <li key={b}>{b}</li>)}</ul>}
+        <p className="mt-2 whitespace-pre-line text-slate-600 dark:text-slate-400">{w.prompt.split('\n').slice(1).join('\n')}</p>
       </div>
-      {w.chart && <ChartView spec={w.chart} />}
       {showGuide && (
         <div className="space-y-2">
           <Collapsible title="1. Phân tích đề (tiếng Việt)" defaultOpen>
-            <ul className="list-disc space-y-1 pl-5">{ANALYSE[kind].map((x) => <li key={x}>{x}</li>)}</ul>
-            {(w.teaches || w.examNote) && <div className="mt-2 rounded bg-slate-50 p-2 text-slate-600 dark:bg-slate-800/60 dark:text-slate-400"><p className="text-xs font-semibold">Ghi chú riêng cho đề này (tiếng Anh, từ nguồn):</p>{w.teaches && <p>{w.teaches}</p>}{w.examNote && <p>{w.examNote}</p>}</div>}
+            {vi && (vi.recipient || vi.purpose) && (
+              <div className="mb-2 rounded bg-indigo-50 p-2 dark:bg-indigo-950/40">
+                {vi.recipient && <p><b>Người nhận / giọng văn:</b> {vi.recipient}</p>}
+                {vi.purpose && <p><b>Mục đích:</b> {vi.purpose}</p>}
+              </div>
+            )}
+            <ul className="list-disc space-y-1 pl-5">{[...(vi?.analysis ?? []), ...ANALYSE[kind]].map((x) => <li key={x}>{x}</li>)}</ul>
           </Collapsible>
-          <Collapsible title="2. Cấu trúc bài viết đơn giản">
-            <ol className="space-y-1">{STRUCTURE[kind].map((s) => <li key={s.part}><b>{s.part}:</b> {s.how}</li>)}</ol>
-            {w.timePlan.length > 0 && <p className="mt-2 text-xs text-slate-500">Phân bổ thời gian: {w.timePlan.map((p) => `${p.phase} ${p.minutes}′`).join(' → ')}</p>}
+          <Collapsible title="2. Dàn ý gợi ý cho đề này">
+            {vi && <ol className="space-y-1">{vi.outline.map((o) => <li key={o}>{o}</li>)}</ol>}
+            <p className="mt-2 text-xs text-slate-500">Cấu trúc chung: {STRUCTURE[kind].map((p) => `${p.part}`).join(' → ')}. Phân bổ thời gian: {w.timePlan.map((p) => `${p.phase} ${p.minutes}′`).join(' → ')}.</p>
+            {vi && vi.ideas.length > 0 && <div className="mt-2"><p className="font-medium">Ý tưởng:</p><ul className="list-disc pl-5">{vi.ideas.map((x) => <li key={x}>{x}</li>)}</ul></div>}
           </Collapsible>
-          <Collapsible title="3. Từ nối và từ vựng gợi ý">
+          <Collapsible title="3. Cấu trúc câu đơn giản (B1), lý do và ví dụ">
+            <ul className="space-y-1">{B1_FRAMES.map((f) => <li key={f.use}><b>{f.use}:</b> {f.frames.join(' · ')}</li>)}</ul>
+            <ul className="mt-2 list-disc space-y-1 pl-5">{REASON_EXAMPLE.map((r) => <li key={r}>{r}</li>)}</ul>
+            {vi && vi.phrases.length > 0 && <p className="mt-2"><b>Mẫu câu cho đề này:</b> {vi.phrases.join(' · ')}</p>}
+            {w.collocations.length > 0 && <p className="mt-1"><b>Collocation:</b> {w.collocations.join(' · ')}</p>}
+          </Collapsible>
+          <Collapsible title="4. Từ nối">
             <ul className="space-y-1">{LINKERS.map((l) => <li key={l.use}><b>{l.use}:</b> {l.words}</li>)}</ul>
-            {w.collocations.length > 0 && <p className="mt-2"><b>Collocation cho đề này:</b> {w.collocations.join(' · ')}</p>}
           </Collapsible>
-          <Collapsible title="4. Lỗi thường gặp">
+          <Collapsible title="5. Lỗi ngữ pháp thường gặp">
             <ul className="space-y-2">
-              {[...w.errors.slice(0, 4), ...COMMON_ERRORS.slice(0, 5)].map((e, i) => (
+              {[...w.errors.slice(0, 4), ...COMMON_ERRORS].map((e, i) => (
                 <li key={i}><span className="text-rose-700 line-through dark:text-rose-300">{e.wrong}</span><br /><span className="text-emerald-700 dark:text-emerald-300">{e.right}</span><br /><span className="text-xs text-slate-500">{e.why}</span></li>
               ))}
             </ul>
@@ -122,6 +123,8 @@ async function copyText(t: string): Promise<boolean> {
   }
 }
 
+const fullPrompt = (w: WritingPrompt) => `${w.prompt.split('\n')[0]}${w.letterBullets ? `\nIn your email:\n- ${w.letterBullets.join('\n- ')}` : ''}\n${w.prompt.split('\n').slice(1).join('\n')}`.trim();
+
 function WritingEditor({ w }: { w: WritingPrompt }) {
   const st = useAppState();
   const { query } = useRoute();
@@ -134,17 +137,18 @@ function WritingEditor({ w }: { w: WritingPrompt }) {
   const [copied, setCopied] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
   const secRef = useRef(draft.secondsUsed);
-  const limitSec = (diagnostic ? 20 : TASK_INFO[kind].minutes) * 60;
+  const limitSec = (diagnostic ? 15 : TASK_INFO[kind].minutes) * 60;
   useEffect(() => {
     if (!running) return;
     const t = setInterval(() => { secRef.current += 1; update({ secondsUsed: secRef.current }); }, 1000);
     return () => clearInterval(t);
-     
+
   }, [running]);
   const words = wordCount(draft.text);
   const left = limitSec - draft.secondsUsed;
+  const target = TASK_INFO[kind].words;
   const copy = async () => {
-    const ok = await copyText(buildAiPrompt({ task: kind, prompt: `${w.prompt}${w.letterBullets ? `\n- ${w.letterBullets.join('\n- ')}` : ''}`, essay: draft.text, target: st.settings.targetBand, wordCount: words, chartNote: chartToText(w.chart) }));
+    const ok = await copyText(buildAiPrompt({ task: kind, prompt: fullPrompt(w), essay: draft.text, target: st.settings.targetScore, wordCount: words }));
     setCopied(ok);
     setTimeout(() => setCopied(false), 2500);
   };
@@ -153,17 +157,15 @@ function WritingEditor({ w }: { w: WritingPrompt }) {
     setDone(true);
     setState((s) => ({ ...s, attempts: [...s.attempts, { id: uid(), skill: 'writing', refId: w.id, title: TASK_INFO[kind].label, mode: diagnostic ? 'diagnostic' : 'practice', at: Date.now(), correct: 0, total: 0, byType: {} }] }));
   };
-  const models = w.models.filter((m) => m.bandTarget <= 6);
-  const minWords = diagnostic ? 150 : TASK_INFO[kind].minWords;
   return (
-    <FocusShell wide title={`${TASK_INFO[kind].label}: ${w.prompt.split('\n')[0]!.slice(0, 70)}…`} back={diagnostic ? '/diagnostic' : '/writing'} right={<TimerChip seconds={Math.abs(left)} mode="down" label={left < 0 ? 'Quá giờ' : 'Thời gian còn lại'} />}>
+    <FocusShell wide title={`${TASK_INFO[kind].label}: ${w.prompt.split('\n')[0]!.slice(0, 70)}…`} back={diagnostic ? '/diagnostic' : `/writing?task=${kind === 'vstep_task1' ? 'task1' : 'task2'}`} right={<TimerChip seconds={Math.abs(left)} mode="down" label={left < 0 ? 'Quá giờ' : 'Thời gian còn lại'} />}>
       <div className="grid grid-cols-1 gap-6 p-4 lg:grid-cols-2 lg:p-6">
         <div className="min-w-0"><PromptPanel w={w} /></div>
         <div className="min-w-0">
-          {diagnostic && <Notice className="mb-3">Bài kiểm tra đầu vào: viết khoảng 20 phút, không cần đủ số từ chuẩn. Mục đích là biết lỗi hay gặp của bạn.</Notice>}
+          {diagnostic && <Notice className="mb-3">Bài kiểm tra đầu vào: viết khoảng 15 phút, không cần đủ số từ chuẩn. Mục đích là biết lỗi hay gặp của bạn.</Notice>}
           <div className="mb-2 flex flex-wrap items-center gap-2">
             <button className="btn btn-outline" onClick={() => setRunning(!running)}>{running ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}{running ? 'Dừng giờ' : draft.secondsUsed ? 'Tiếp tục bấm giờ' : 'Bắt đầu bấm giờ'}</button>
-            <span className={cx('chip', words >= minWords ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300' : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300')}>{words} / {minWords} từ</span>
+            <span className={cx('chip', words >= target * 0.9 ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300' : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300')} data-testid="word-count">{words} / ~{target} từ</span>
             {left < 0 && <Badge tone="red">Quá {formatClock(-left)}</Badge>}
             <span className="ml-auto text-xs text-slate-500">{draft.updatedAt ? `Đã lưu tự động ${new Date(draft.updatedAt).toLocaleTimeString('vi-VN')}` : 'Bài viết tự lưu trên máy'}</span>
           </div>
@@ -177,26 +179,25 @@ function WritingEditor({ w }: { w: WritingPrompt }) {
           />
           <div className="mt-3 flex flex-wrap gap-2">
             <button className="btn btn-primary" onClick={submit} disabled={words < 20}><Send className="h-4 w-4" />Nộp & tự chấm</button>
-            <button className="btn btn-outline" onClick={copy} disabled={words < 20}>{copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}{copied ? 'Đã sao chép' : 'Sao chép bài + prompt đánh giá'}</button>
-            <button className="btn btn-outline" onClick={() => setShowModel(true)}><Eye className="h-4 w-4" />Bài mẫu band 6</button>
+            <button className="btn btn-outline" onClick={copy} disabled={words < 20}>{copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}{copied ? 'Đã sao chép' : 'Sao chép bài + prompt chấm VSTEP'}</button>
+            <button className="btn btn-outline" onClick={() => setShowModel(true)}><Eye className="h-4 w-4" />Bài mẫu B1</button>
             <button className="btn btn-ghost" onClick={() => setConfirmReset(true)}><RotateCcw className="h-4 w-4" />Viết lại</button>
           </div>
-          <p className="mt-2 text-xs text-slate-500">Prompt đánh giá yêu cầu AI chấm theo 4 tiêu chí, liệt kê câu sai, sửa và giải thích bằng tiếng Việt. Điểm do AI đưa ra chỉ là ước lượng.</p>
+          <p className="mt-2 text-xs text-slate-500">Prompt yêu cầu AI chấm theo 4 tiêu chí (hoàn thành yêu cầu, bố cục, từ vựng, ngữ pháp), liệt kê câu sai, sửa và giải thích bằng tiếng Việt. Điểm do AI đưa ra chỉ là ước lượng, không phải điểm VSTEP chính thức.</p>
           {(done || Object.keys(draft.checks).length > 0) && <SelfCheck kind={kind} checks={draft.checks} onToggle={(k) => update({ checks: { ...draft.checks, [k]: !draft.checks[k] } })} />}
           {done && <Notice tone="ok" className="mt-3">Đã ghi nhận bài viết. Hãy tick checklist, đọc bài mẫu, rồi sửa 3 lỗi lớn nhất và viết lại một đoạn.</Notice>}
         </div>
       </div>
-      <Modal open={showModel} onClose={() => setShowModel(false)} title="Bài mẫu (nguyên bản, mức band 5–6)">
-        {!done && words < minWords && <Notice tone="warn" className="mb-3">Nên tự viết xong trước khi xem bài mẫu để luyện tập hiệu quả hơn.</Notice>}
-        {models.length === 0 && <p className="text-sm">Đề này không có bài mẫu band ≤ 6.</p>}
-        {models.map((m) => (
-          <div key={m.bandTarget} className="mb-4">
-            <p className="mb-1 text-sm font-semibold">Mức band ~{m.bandTarget} · {m.wordCount} từ {m.label && <span className="font-normal text-slate-500">— {m.label}</span>}</p>
+      <Modal open={showModel} onClose={() => setShowModel(false)} title="Bài mẫu mức B1 (tham khảo)">
+        {!done && words < target * 0.5 && <Notice tone="warn" className="mb-3">Nên tự viết xong trước khi xem bài mẫu để luyện tập hiệu quả hơn.</Notice>}
+        {w.models.length === 0 && <p className="text-sm">Đề này chưa có bài mẫu.</p>}
+        {w.models.map((m) => (
+          <div key={m.label} className="mb-4">
+            <p className="mb-1 text-sm font-semibold">{m.wordCount} từ {m.label && <span className="font-normal text-slate-500">— {m.label}</span>}</p>
             <div className="whitespace-pre-line rounded bg-slate-50 p-3 font-serif text-sm leading-6 dark:bg-slate-800/60">{m.text}</div>
-            {m.limits.length > 0 && <div className="mt-2 text-xs text-slate-600 dark:text-slate-400"><b>Vì sao bài này chưa cao hơn (tiếng Anh):</b><ul className="list-disc pl-5">{m.limits.map((l) => <li key={l}>{l}</li>)}</ul></div>}
           </div>
         ))}
-        <p className="text-xs text-slate-500">Bài mẫu là nội dung luyện tập nguyên bản từ BandReady (CC0), không phải bài chấm bởi giám khảo IELTS.</p>
+        <p className="text-xs text-slate-500">Bài mẫu do dự án tự soạn (CC0, có hỗ trợ AI, chưa có giáo viên duyệt) ở mức từ vựng và ngữ pháp B1; không phải bài đã được chấm điểm hay bài của đơn vị tổ chức thi.</p>
       </Modal>
       <Modal open={confirmReset} onClose={() => setConfirmReset(false)} title="Viết lại từ đầu?">
         <p className="text-sm">Bài hiện tại ({words} từ) sẽ bị xoá và đồng hồ đặt lại.</p>
@@ -213,7 +214,7 @@ function SelfCheck({ kind, checks, onToggle }: { kind: TaskKind; checks: Record<
   return (
     <div className="card mt-4 p-4">
       <div className="mb-2 flex items-center justify-between"><h3 className="font-semibold">Tự đánh giá theo 4 tiêu chí</h3><span className="text-xs text-slate-500">{ticked}/{total}</span></div>
-      <p className="mb-3 text-xs text-slate-500">Checklist giúp bạn tự soát lỗi — không quy đổi ra band.</p>
+      <p className="mb-3 text-xs text-slate-500">Checklist giúp bạn tự soát lỗi — không quy đổi ra điểm.</p>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {list.map((c) => (
           <div key={c.criterion}>
@@ -230,6 +231,8 @@ function SelfCheck({ kind, checks, onToggle }: { kind: TaskKind; checks: Record<
 }
 
 /* ------------------------------------------------------------------ mock writing (60 minutes, both tasks) */
+const hashOf = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
+
 export function MockWritingPage() {
   const d = useData('writing');
   const s = useAppState();
@@ -237,18 +240,19 @@ export function MockWritingPage() {
   const mockId = query.get('mock') ?? '';
   const sess = useSession(`mock-writing:${mockId}`, { route: `/mock/writing?mock=${mockId}`, title: 'Thi thử Writing' });
   const [tab, setTab] = useState<'1' | '2'>('1');
-  const [band, setBand] = useState('');
+  const [score, setScore] = useState('');
+  const [t1, setT1] = useState('');
+  const [t2, setT2] = useState('');
   const [copied, setCopied] = useState(false);
   const remaining = useCountdown(sess.deadline);
   const picks = useMemo(() => {
     if (d.status !== 'ready') return null;
-    const t1kind = s.settings.format === 'academic' ? 'ac_task1' : 'gt_task1';
-    const pool1 = d.data.filter((w) => w.task === t1kind);
-    const pool2 = d.data.filter((w) => w.task === 'task2');
-    const id1 = (sess.extra.t1 as string) ?? pool1[Math.floor(Math.random() * pool1.length)]?.id;
-    const id2 = (sess.extra.t2 as string) ?? pool2[Math.floor(Math.random() * pool2.length)]?.id;
+    const pool1 = d.data.filter((w) => w.task === 'vstep_task1' && !w.id.includes('_dx'));
+    const pool2 = d.data.filter((w) => w.task === 'vstep_task2');
+    const id1 = (sess.extra.t1 as string) ?? pool1[hashOf(mockId) % pool1.length]?.id;
+    const id2 = (sess.extra.t2 as string) ?? pool2[hashOf(mockId + 'b') % pool2.length]?.id;
     return { t1: pool1.find((w) => w.id === id1), t2: pool2.find((w) => w.id === id2) };
-  }, [d, s.settings.format, sess.extra.t1, sess.extra.t2]);
+  }, [d, mockId, sess.extra.t1, sess.extra.t2]);
   if (d.status === 'loading') return <Loading />;
   if (d.status === 'error') return <ErrorBox message={d.error} />;
   if (!picks?.t1 || !picks.t2) return <Empty title="Thiếu đề Writing" />;
@@ -257,22 +261,22 @@ export function MockWritingPage() {
   const over = remaining === 0;
   const start = () => { sess.setExtra({ t1: picks.t1!.id, t2: picks.t2!.id }); sess.startTimer(3600); };
   const copyBoth = async () => {
-    const p1 = buildAiPrompt({ task: picks.t1!.task as TaskKind, prompt: picks.t1!.prompt, essay: text1, target: s.settings.targetBand, wordCount: wordCount(text1), chartNote: chartToText(picks.t1!.chart) });
-    const p2 = buildAiPrompt({ task: 'task2', prompt: picks.t2!.prompt, essay: text2, target: s.settings.targetBand, wordCount: wordCount(text2) });
-    const ok = await copyText(`${p1}\n\n==========\n\n${p2}\n\n==========\nSau khi chấm hai bài, hãy ước lượng band Writing tổng, biết Task 2 có trọng số lớn hơn Task 1.`);
+    const ok = await copyText(buildAiPromptBoth({ prompt: fullPrompt(picks.t1!), essay: text1, wordCount: wordCount(text1) }, { prompt: fullPrompt(picks.t2!), essay: text2, wordCount: wordCount(text2) }, s.settings.targetScore));
     setCopied(ok);
   };
-  const b = Number(band);
-  const valid = band !== '' && isValidBand(b);
+  const direct = Number(score);
+  const directOk = score !== '' && isValidScore(direct);
+  const fromTasks = t1 !== '' && t2 !== '' ? writingFromTasks(Number(t1), Number(t2)) : null;
+  const final = directOk ? direct : fromTasks;
   if (!sess.deadline) {
     return (
       <FocusShell title="Thi thử Writing" back="/mock">
         <div className="card mx-auto max-w-xl p-6">
-          <h1 className="text-xl font-semibold">Writing · 60 phút · 2 tasks</h1>
+          <h1 className="text-xl font-semibold">Writing · 60 phút · 2 bài</h1>
           <ul className="mt-3 space-y-1 text-sm text-slate-600 dark:text-slate-400">
-            <li>• Task 1 (~20 phút, ≥150 từ) và Task 2 (~40 phút, ≥250 từ). Task 2 có trọng số lớn hơn.</li>
+            <li>• Task 1 (email/thư ~120 từ, ~20 phút, 1/3 điểm) và Task 2 (essay ~250 từ, ~40 phút, 2/3 điểm). Bạn tự chia thời gian trong 60 phút.</li>
             <li>• Không có hướng dẫn hay bài mẫu trong lúc thi. Bài tự lưu; hết giờ sẽ khoá ô viết.</li>
-            <li>• Sau khi xong: sao chép bài + prompt sang AI hoặc gửi giáo viên chấm, rồi nhập band nhận được.</li>
+            <li>• Sau khi xong: sao chép bài + prompt sang AI hoặc gửi giáo viên chấm, rồi nhập điểm nhận được (thang 0–10). Ứng dụng không tự chấm.</li>
           </ul>
           <button className="btn btn-primary mt-5 w-full" onClick={start}>Bắt đầu 60 phút</button>
         </div>
@@ -293,14 +297,15 @@ export function MockWritingPage() {
           <textarea className="input h-[60vh] min-h-72 font-serif text-[16px] leading-7" value={curText} disabled={over} spellCheck={false} aria-label={`Bài Task ${tab}`}
             onChange={(e) => sess.setAnswer(tab === '1' ? 't1' : 't2', e.target.value)} />
           <div className="card mt-4 space-y-3 p-4">
-            <button className="btn btn-outline" onClick={copyBoth} disabled={wordCount(text1) + wordCount(text2) < 20}>{copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}{copied ? 'Đã sao chép cả 2 bài' : 'Sao chép 2 bài + prompt đánh giá'}</button>
-            <div className="flex flex-wrap items-end gap-2">
-              <label className="text-sm">Band Writing nhận được (từ AI / giáo viên)
-                <input className="input mt-1 w-32" inputMode="decimal" placeholder="vd 5.5" value={band} onChange={(e) => setBand(e.target.value.replace(',', '.'))} />
-              </label>
-              <button className="btn btn-primary" disabled={!valid} onClick={() => { saveMockPart(mockId, 'writing', { band: b, note: 'nhập từ đánh giá bên ngoài' }); sess.clear(); navigate('/mock'); }}>Lưu band & quay lại</button>
+            <button className="btn btn-outline" onClick={copyBoth} disabled={wordCount(text1) + wordCount(text2) < 20}>{copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}{copied ? 'Đã sao chép cả 2 bài' : 'Sao chép 2 bài + prompt chấm VSTEP'}</button>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+              <label className="text-sm">Điểm Task 1 (0–10)<input className="input mt-1" inputMode="decimal" placeholder="vd 5.5" value={t1} onChange={(e) => setT1(e.target.value.replace(',', '.'))} /></label>
+              <label className="text-sm">Điểm Task 2 (0–10)<input className="input mt-1" inputMode="decimal" placeholder="vd 6" value={t2} onChange={(e) => setT2(e.target.value.replace(',', '.'))} /></label>
+              <label className="text-sm">hoặc điểm Writing chung<input className="input mt-1" inputMode="decimal" placeholder="vd 5.5" value={score} onChange={(e) => setScore(e.target.value.replace(',', '.'))} /></label>
             </div>
-            {band !== '' && !valid && <p className="text-xs text-rose-600">Band phải từ 0 đến 9, bước 0.5.</p>}
+            <p className="text-xs text-slate-500">{fromTasks !== null && !directOk ? `Điểm Writing = Task 1 × 1/3 + Task 2 × 2/3 = ${fromTasks} (làm tròn 0.5). ` : ''}Nhập điểm nhận được từ AI hoặc giáo viên. Ứng dụng không tạo điểm Writing.</p>
+            <button className="btn btn-primary" disabled={final === null} onClick={() => { saveMockPart(mockId, 'writing', { band: final!, note: 'nhập từ đánh giá bên ngoài' }); sess.clear(); navigate('/mock'); }}>Lưu điểm Writing & quay lại</button>
+            {(score !== '' && !directOk) && <p className="text-xs text-rose-600">Điểm phải từ 0 đến 10, bước 0.5.</p>}
           </div>
         </div>
       </div>

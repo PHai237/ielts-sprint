@@ -1,6 +1,6 @@
 import {
   BookOpen, CalendarDays, ClipboardCheck, GraduationCap, Headphones, House, Languages, Menu, Mic, Moon,
-  NotebookPen, PenLine, Settings, SpellCheck, Sun, X, ChevronLeft, Library,
+  NotebookPen, PenLine, Settings, SpellCheck, Sun, X, ChevronLeft, Library, ListChecks,
 } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, navigate } from '../lib/router';
@@ -9,7 +9,8 @@ import { cx } from './ui';
 
 export const NAV = [
   { to: '/', label: 'Tổng quan', icon: House },
-  { to: '/plan', label: 'Lộ trình 6 ngày', icon: CalendarDays },
+  { to: '/plan', label: 'Lộ trình cấp tốc', icon: CalendarDays },
+  { to: '/format', label: 'Cấu trúc đề & điểm', icon: ListChecks },
   { to: '/listening', label: 'Listening', icon: Headphones },
   { to: '/reading', label: 'Reading', icon: BookOpen },
   { to: '/writing', label: 'Writing', icon: PenLine },
@@ -18,7 +19,7 @@ export const NAV = [
   { to: '/grammar', label: 'Ngữ pháp', icon: SpellCheck },
   { to: '/mistakes', label: 'Sổ lỗi sai', icon: NotebookPen },
   { to: '/mock', label: 'Thi thử', icon: ClipboardCheck },
-  { to: '/sources', label: 'Tài liệu chính thống', icon: Library },
+  { to: '/sources', label: 'Tài liệu & nguồn', icon: Library },
   { to: '/settings', label: 'Cài đặt', icon: Settings },
 ];
 const MOBILE = ['/', '/listening', '/reading', '/writing', '/speaking'];
@@ -120,7 +121,7 @@ function Brand() {
   return (
     <Link to="/" className="flex items-center gap-2 px-1">
       <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-600 text-white"><GraduationCap className="h-4 w-4" /></span>
-      <span className="text-sm font-semibold text-slate-900 dark:text-white">IELTS Sprint 5.5</span>
+      <span className="text-sm font-semibold text-slate-900 dark:text-white">VSTEP Sprint B1</span>
     </Link>
   );
 }
