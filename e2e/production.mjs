@@ -218,27 +218,28 @@ try {
     await page.waitForFunction(async () => !!(await navigator.serviceWorker.getRegistration())?.waiting, null, { timeout: 20000 });
     log('Updated worker is waiting; closing old controlled tab');
     await page.close();
+    // A waiting worker activates only when no page controlled by the old worker is open: probe from a page OUTSIDE the worker scope
+    // (same origin, so the Cache API is shared, but never controlled) until activation and clean-up have finished.
+    const probe = await ctx.newPage();
+    activePage = probe;
+    await probe.goto(new URL('/qa-probe', base).href).catch(() => {});
+    const state = await bounded(probe.evaluate(async () => {
+      for (let i = 0; i < 150; i++) { // up to 15 s
+        const all = await caches.keys();
+        const keys = all.filter(k => k.startsWith('vstep-sprint:'));
+        if (keys.length === 1 && keys[0].includes('qa-update-') && !all.some(k => k.startsWith('ielts-sprint'))) return { ok: true, all };
+        await new Promise(r => setTimeout(r, 100));
+      }
+      return { ok: false, all: await caches.keys() };
+    }), 20000, 'updated worker activation and legacy cache clean-up');
+    assert.equal(state.ok, true, `old shell and legacy IELTS caches removed after activation; caches left: ${JSON.stringify(state.all)}`);
+    await probe.close();
     const fresh = await ctx.newPage();
     activePage = fresh;
     fresh.setDefaultTimeout(15000);
     await fresh.goto(`${base}#/listening`);
     await bounded(fresh.evaluate(() => navigator.serviceWorker.ready.then(() => true)), 20000, 'updated worker ready');
-    await fresh.waitForFunction(async () => {
-      const all = await caches.keys();
-      const keys = all.filter(k => k.startsWith('vstep-sprint:'));
-      // activation deletes the old shell and the legacy IELTS caches in one step: wait for all of it, not only for the new cache
-      return !!navigator.serviceWorker.controller && keys.length === 1 && keys[0].includes('qa-update-') && !all.some(k => k.startsWith('ielts-sprint'));
-    }, null, { timeout: 20000 });
-    const left = await fresh.evaluate(async () => {
-      for (let i = 0; i < 100; i++) { // up to 10 s: cache deletions of the activate handler may still be in flight
-        const rest = (await caches.keys()).filter(k => k.startsWith('ielts-sprint'));
-        if (!rest.length) return [];
-        await new Promise(r => setTimeout(r, 100));
-      }
-      const r = await navigator.serviceWorker.getRegistration();
-      return [...(await caches.keys()), `active=${r?.active?.state} waiting=${r?.waiting?.state} installing=${r?.installing?.state} controller=${!!navigator.serviceWorker.controller}`];
-    });
-    assert.deepEqual(left, [], 'legacy IELTS caches removed');
+    await fresh.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: 20000 });
     assert.equal(await fresh.evaluate(() => localStorage.getItem('vstep-sprint:v1')), saved);
     assert.equal(await fresh.evaluate(async () => !!(await caches.match(new URL('./downloaded.mp3', new URL('./', document.baseURI)).href))), true, 'downloaded audio preserved');
     const p2 = JSON.parse(await readFile(resolve('public/data/vstep-listening.json'), 'utf8')).parts.find(p => p.id === 'vl_01_p2a');
