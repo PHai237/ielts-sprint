@@ -8,7 +8,7 @@ import { z } from 'zod';
 export const DATA_SCHEMA_VERSION = 1;
 
 export const SourceRef = z.object({
-  id: z.enum(['bandready', 'ielts-ai-dataset', 'original']),
+  id: z.enum(['bandready', 'ielts-ai-dataset', 'original', 'vstep-original']),
   license: z.enum(['CC0-1.0', 'CC-BY-4.0', 'original-CC0-1.0']),
   commit: z.string().optional(),
   path: z.string(),
@@ -94,7 +94,7 @@ export type QuestionGroup = z.infer<typeof QuestionGroup>;
 
 export const ReadingPassage = z.object({
   id: z.string(),
-  format: z.enum(['academic', 'general_training']),
+  format: z.enum(['academic', 'general_training', 'vstep']),
   title: z.string(),
   topic: z.string(),
   difficulty: z.enum(['easy', 'medium', 'hard']),
@@ -109,9 +109,9 @@ export type ReadingPassage = z.infer<typeof ReadingPassage>;
 
 export const ReadingTest = z.object({
   id: z.string(),
-  format: z.enum(['academic', 'general_training']),
+  format: z.enum(['academic', 'general_training', 'vstep']),
   title: z.string(),
-  passageIds: z.array(z.string()).length(3),
+  passageIds: z.array(z.string()).min(1).max(4),
   questionCount: z.number(),
 });
 export type ReadingTest = z.infer<typeof ReadingTest>;
@@ -138,6 +138,8 @@ export const ListeningPart = z.object({
     }),
     z.object({ kind: z.literal('speech') }),
   ]),
+  /** several unrelated clips in one part (VSTEP Part 1): speakers of different clips may share a synthetic voice */
+  sharedVoices: z.boolean().optional(),
   speakers: z.array(Speaker),
   lines: z.array(z.object({ speaker: z.string(), text: z.string(), pauseMs: z.number().optional() })),
   groups: z.array(QuestionGroup).min(1),
@@ -173,13 +175,24 @@ export type ChartSpecT =
 
 export const WritingPrompt = z.object({
   id: z.string(),
-  task: z.enum(['ac_task1', 'gt_task1', 'task2']),
+  task: z.enum(['ac_task1', 'gt_task1', 'task2', 'vstep_task1', 'vstep_task2']),
   genre: z.string(),
   topic: z.string(),
   difficulty: z.number(),
   prompt: z.string(),
   chart: ChartSpec.optional(),
   letterBullets: z.array(z.string()).optional(),
+  /** VSTEP only: Vietnamese guidance written for this prompt */
+  vi: z.object({
+    /** formal | semi_formal | informal (Task 1) */
+    register: z.string().optional(),
+    recipient: z.string().optional(),
+    purpose: z.string().optional(),
+    analysis: z.array(z.string()).min(1),
+    outline: z.array(z.string()).min(1),
+    ideas: z.array(z.string()),
+    phrases: z.array(z.string()),
+  }).optional(),
   teaches: z.string().optional(),
   bandMove: z.string().optional(),
   examNote: z.string().optional(),
@@ -209,6 +222,31 @@ export const SpeakingSet = z.object({
   source: SourceRef,
 });
 export type SpeakingSet = z.infer<typeof SpeakingSet>;
+
+/** VSTEP.3-5 Speaking set: Part 1 social interaction, Part 2 solution discussion (3 options), Part 3 topic development. */
+export const VstepSpeakingSet = z.object({
+  id: z.string(),
+  title: z.string(),
+  topic: z.string(),
+  part1: z.array(z.object({ topic: z.string(), items: z.array(z.object({ q: z.string(), hintVi: z.string().optional(), sample: z.string().optional() })).min(1) })).length(2),
+  part2: z.object({
+    situation: z.string(),
+    options: z.array(z.object({ key: z.enum(['A', 'B', 'C']), text: z.string(), prosVi: z.string(), consVi: z.string() })).length(3),
+    ideasVi: z.array(z.string()).min(2),
+    vocab: z.array(z.object({ en: z.string(), vi: z.string() })).min(4),
+    sample: z.object({ best: z.enum(['A', 'B', 'C']), text: z.string(), whyNotVi: z.string() }),
+  }),
+  part3: z.object({
+    topic: z.string(),
+    prompt: z.string(),
+    /** simple mind-map: each branch is one suggested idea with a few supporting points */
+    ideas: z.array(z.object({ label: z.string(), points: z.array(z.string()).min(1) })).min(3),
+    followUps: z.array(z.string()).min(2),
+    sample: z.string().optional(),
+  }),
+  source: SourceRef,
+});
+export type VstepSpeakingSet = z.infer<typeof VstepSpeakingSet>;
 
 export const VocabEntry = z.object({
   id: z.string(),

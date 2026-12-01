@@ -1,0 +1,642 @@
+{
+ "parts": {
+  "vl_01_p1": {
+   "file": "audio/vstep/vl_01_p1.451c6f1a.mp3",
+   "bytes": 1669677,
+   "durationSec": 208.6,
+   "mp3Sha256": "ce97688975794ef0801e94ec101a69b09955bbf5a388cdb4354dde3c689ce0da",
+   "transcriptSha256": "5c77a1a243a73c4853a5a355c8b20f6930f9c0d43a91d05ee342e8752ff482bd",
+   "voices": {
+    "narrator": "af_heart",
+    "ann": "bf_emma",
+    "tom": "bm_george",
+    "cus": "af_bella",
+    "ast": "am_michael",
+    "tch": "bf_isabella",
+    "man": "am_fenrir",
+    "wom": "af_bella",
+    "lib": "bf_emma",
+    "stu": "bm_george",
+    "kat": "bf_isabella",
+    "ben": "bm_fable"
+   },
+   "speed": 0.85,
+   "lineTimes": [
+    [
+     0.0,
+     10.25
+    ],
+    [
+     11.75,
+     12.71
+    ],
+    [
+     15.21,
+     32.43
+    ],
+    [
+     33.93,
+     34.88
+    ],
+    [
+     37.38,
+     56.67
+    ],
+    [
+     58.17,
+     59.2
+    ],
+    [
+     61.7,
+     67.65
+    ],
+    [
+     68.1,
+     73.42
+    ],
+    [
+     73.87,
+     75.6
+    ],
+    [
+     76.05,
+     83.4
+    ],
+    [
+     83.85,
+     86.43
+    ],
+    [
+     87.93,
+     88.92
+    ],
+    [
+     91.42,
+     109.84
+    ],
+    [
+     111.34,
+     112.41
+    ],
+    [
+     114.91,
+     118.0
+    ],
+    [
+     118.45,
+     122.3
+    ],
+    [
+     122.75,
+     126.1
+    ],
+    [
+     126.55,
+     130.72
+    ],
+    [
+     131.17,
+     133.09
+    ],
+    [
+     134.59,
+     135.67
+    ],
+    [
+     138.17,
+     159.33
+    ],
+    [
+     160.83,
+     161.93
+    ],
+    [
+     164.43,
+     167.37
+    ],
+    [
+     167.82,
+     172.17
+    ],
+    [
+     172.62,
+     175.52
+    ],
+    [
+     175.97,
+     181.94
+    ],
+    [
+     183.44,
+     184.4
+    ],
+    [
+     186.9,
+     188.89
+    ],
+    [
+     189.34,
+     199.64
+    ],
+    [
+     200.09,
+     203.77
+    ],
+    [
+     204.22,
+     208.03
+    ]
+   ],
+   "holds": [
+    {
+     "at": 14.91,
+     "ms": 4500
+    },
+    {
+     "at": 37.08,
+     "ms": 4500
+    },
+    {
+     "at": 61.4,
+     "ms": 4500
+    },
+    {
+     "at": 91.12,
+     "ms": 4500
+    },
+    {
+     "at": 114.61,
+     "ms": 4500
+    },
+    {
+     "at": 137.87,
+     "ms": 4500
+    },
+    {
+     "at": 164.13,
+     "ms": 4500
+    },
+    {
+     "at": 186.6,
+     "ms": 4500
+    }
+   ],
+   "precache": true,
+   "words": 501
+  },
+  "vl_01_p2a": {
+   "file": "audio/vstep/vl_01_p2a.b09e3a45.mp3",
+   "bytes": 736365,
+   "durationSec": 92.0,
+   "mp3Sha256": "fc5a62e658e7de9d3416e9c7ca4c61211cc81d32763a79d530c8795b9c12d52a",
+   "transcriptSha256": "ac616a5c50a470341a4bbaae0839ea8ced442b2285fed6b2ac1476d5980d445c",
+   "voices": {
+    "narrator": "af_heart",
+    "anna": "bf_emma",
+    "ben": "bm_george"
+   },
+   "speed": 0.85,
+   "lineTimes": [
+    [
+     0.0,
+     9.07
+    ],
+    [
+     11.57,
+     13.17
+    ],
+    [
+     13.97,
+     18.24
+    ],
+    [
+     18.69,
+     23.05
+    ],
+    [
+     23.5,
+     30.06
+    ],
+    [
+     30.51,
+     38.19
+    ],
+    [
+     38.64,
+     44.1
+    ],
+    [
+     44.55,
+     51.61
+    ],
+    [
+     52.06,
+     59.26
+    ],
+    [
+     59.71,
+     68.08
+    ],
+    [
+     68.53,
+     72.98
+    ],
+    [
+     73.43,
+     80.83
+    ],
+    [
+     81.28,
+     86.29
+    ],
+    [
+     86.74,
+     88.68
+    ],
+    [
+     89.13,
+     91.36
+    ]
+   ],
+   "holds": [
+    {
+     "at": 11.27,
+     "ms": 17500
+    }
+   ],
+   "precache": true,
+   "words": 238
+  },
+  "vl_01_p2b": {
+   "file": "audio/vstep/vl_01_p2b.220aa5e5.mp3",
+   "bytes": 729645,
+   "durationSec": 91.1,
+   "mp3Sha256": "58cd79e68fabd185c97a976b6fd7fa2020997c9bf6338eca351708efe4648917",
+   "transcriptSha256": "6001ef37cd52ef3d6126263f54f2b2bff961b32b1b3147d3a6199c4e47939e6a",
+   "voices": {
+    "narrator": "af_heart",
+    "guest": "am_michael",
+    "rec": "af_bella"
+   },
+   "speed": 0.85,
+   "lineTimes": [
+    [
+     0.0,
+     8.27
+    ],
+    [
+     10.77,
+     12.37
+    ],
+    [
+     13.17,
+     21.73
+    ],
+    [
+     22.18,
+     26.0
+    ],
+    [
+     26.45,
+     32.77
+    ],
+    [
+     33.22,
+     42.47
+    ],
+    [
+     42.92,
+     45.96
+    ],
+    [
+     46.41,
+     54.91
+    ],
+    [
+     55.36,
+     60.98
+    ],
+    [
+     61.43,
+     65.39
+    ],
+    [
+     65.84,
+     71.41
+    ],
+    [
+     71.86,
+     82.23
+    ],
+    [
+     82.68,
+     84.07
+    ],
+    [
+     84.52,
+     88.51
+    ],
+    [
+     88.96,
+     90.51
+    ]
+   ],
+   "holds": [
+    {
+     "at": 10.47,
+     "ms": 17500
+    }
+   ],
+   "precache": true,
+   "words": 234
+  },
+  "vl_01_p2c": {
+   "file": "audio/vstep/vl_01_p2c.2c419a94.mp3",
+   "bytes": 652653,
+   "durationSec": 81.5,
+   "mp3Sha256": "5330046ffcd8536f85c71f92ed11493799d02377b444f1c1cc12e74eac67bf11",
+   "transcriptSha256": "a08912e0a89edd0af2aebfca8310d19a576420cec14f2da0e64aa948bc65bbf4",
+   "voices": {
+    "narrator": "af_heart",
+    "emma": "af_bella",
+    "jack": "am_fenrir"
+   },
+   "speed": 0.85,
+   "lineTimes": [
+    [
+     0.0,
+     8.77
+    ],
+    [
+     11.27,
+     12.87
+    ],
+    [
+     13.67,
+     19.14
+    ],
+    [
+     19.59,
+     23.92
+    ],
+    [
+     24.37,
+     30.31
+    ],
+    [
+     30.76,
+     34.74
+    ],
+    [
+     35.19,
+     42.39
+    ],
+    [
+     42.84,
+     47.5
+    ],
+    [
+     47.95,
+     54.52
+    ],
+    [
+     54.97,
+     57.95
+    ],
+    [
+     58.4,
+     62.32
+    ],
+    [
+     62.77,
+     66.73
+    ],
+    [
+     67.18,
+     72.25
+    ],
+    [
+     72.7,
+     75.08
+    ],
+    [
+     75.53,
+     80.88
+    ]
+   ],
+   "holds": [
+    {
+     "at": 10.97,
+     "ms": 17500
+    }
+   ],
+   "precache": true,
+   "words": 221
+  },
+  "vl_01_p3a": {
+   "file": "audio/vstep/vl_01_p3a.8a65b9bb.mp3",
+   "bytes": 899757,
+   "durationSec": 112.4,
+   "mp3Sha256": "350f60ea93cd48970385c99ccbb36a409c445b27200ea60411fc93d7741a4c55",
+   "transcriptSha256": "60e71d8444e98a038f77d2916a6ea56e72a2d689368b0b7d5c0695b0664fde9f",
+   "voices": {
+    "narrator": "af_heart",
+    "lec": "bf_emma"
+   },
+   "speed": 0.85,
+   "lineTimes": [
+    [
+     0.0,
+     7.84
+    ],
+    [
+     10.34,
+     11.94
+    ],
+    [
+     12.74,
+     25.54
+    ],
+    [
+     25.99,
+     39.91
+    ],
+    [
+     40.36,
+     64.24
+    ],
+    [
+     64.69,
+     79.6
+    ],
+    [
+     80.05,
+     99.13
+    ],
+    [
+     99.58,
+     111.79
+    ]
+   ],
+   "holds": [
+    {
+     "at": 10.04,
+     "ms": 17500
+    }
+   ],
+   "precache": true,
+   "words": 324
+  },
+  "vl_01_p3b": {
+   "file": "audio/vstep/vl_01_p3b.6cda6d8d.mp3",
+   "bytes": 915885,
+   "durationSec": 114.4,
+   "mp3Sha256": "160a68afcc00830cb1c01d2f58b1dcbc1b36c403a85488d5f783528fa4abcef8",
+   "transcriptSha256": "5139689876930abd323d88cba853b5fcab41abc4c27b21883094064756043098",
+   "voices": {
+    "narrator": "af_heart",
+    "host": "bm_fable"
+   },
+   "speed": 0.85,
+   "lineTimes": [
+    [
+     0.0,
+     8.31
+    ],
+    [
+     10.81,
+     12.41
+    ],
+    [
+     13.21,
+     28.2
+    ],
+    [
+     28.65,
+     52.7
+    ],
+    [
+     53.15,
+     73.22
+    ],
+    [
+     73.67,
+     87.36
+    ],
+    [
+     87.81,
+     104.49
+    ],
+    [
+     104.94,
+     113.8
+    ]
+   ],
+   "holds": [
+    {
+     "at": 10.51,
+     "ms": 17500
+    }
+   ],
+   "precache": true,
+   "words": 354
+  },
+  "vl_01_p3c": {
+   "file": "audio/vstep/vl_01_p3c.e6d48426.mp3",
+   "bytes": 997677,
+   "durationSec": 124.6,
+   "mp3Sha256": "63adfe565274c2733751aebca6b4c05c0abc59353971f2d63c73e4652df8f74b",
+   "transcriptSha256": "f7d8a9cc20223898368692a1d996542ac1bfe29359826c15fb155a2e8bf5a05f",
+   "voices": {
+    "narrator": "af_heart",
+    "stu": "af_bella"
+   },
+   "speed": 0.85,
+   "lineTimes": [
+    [
+     0.0,
+     7.92
+    ],
+    [
+     10.42,
+     12.02
+    ],
+    [
+     12.82,
+     25.91
+    ],
+    [
+     26.36,
+     48.54
+    ],
+    [
+     48.99,
+     73.96
+    ],
+    [
+     74.41,
+     90.23
+    ],
+    [
+     90.68,
+     116.21
+    ],
+    [
+     116.66,
+     124.01
+    ]
+   ],
+   "holds": [
+    {
+     "at": 10.12,
+     "ms": 17500
+    }
+   ],
+   "precache": true,
+   "words": 330
+  }
+ },
+ "engine": {
+  "name": "Kokoro-82M",
+  "modelRepo": "hexgrad/Kokoro-82M",
+  "modelLicense": "Apache-2.0",
+  "modelVersion": "v1.0",
+  "kokoroPackage": "0.9.4",
+  "misakiPackage": "0.9.4",
+  "torch": "2.15.0+cpu",
+  "sampleRate": 24000,
+  "bitrateKbps": 64,
+  "generator": "render_listening.py v1",
+  "voices": {
+   "_note": "Kokoro-82M v1.0 voices (Apache-2.0). Roles come from the listening script speaker metadata. Kokoro ships no Australian voice: 'au' speakers use the British voice of the same role (documented approximation).",
+   "narrator": "af_heart",
+   "accents": {
+    "uk": {
+     "female_1": "bf_emma",
+     "female_2": "bf_isabella",
+     "male_1": "bm_george",
+     "male_2": "bm_fable"
+    },
+    "us": {
+     "female_1": "af_bella",
+     "female_2": "af_nicole",
+     "male_1": "am_michael",
+     "male_2": "am_fenrir"
+    },
+    "au": {
+     "female_1": "bf_emma",
+     "female_2": "bf_isabella",
+     "male_1": "bm_george",
+     "male_2": "bm_fable"
+    }
+   },
+   "langCode": {
+    "uk": "b",
+    "au": "b",
+    "us": "a"
+   },
+   "narratorLang": "a"
+  },
+  "note": "Synthetic practice audio. Not an official IELTS or VSTEP recording."
+ }
+}

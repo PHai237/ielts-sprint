@@ -22,7 +22,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from textnorm import spoken  # noqa: E402
 
 SR = 24000
-GEN_VERSION = 'render_listening.py v1'
+GEN_VERSION = 'render_listening.py v1'  # unchanged: VSTEP additions below do not alter the audio of existing parts
 TARGET_RMS_DB = -21.0       # per-line loudness target so every voice sits at the same level
 BAKED_LONG_PAUSE_MS = 2500  # question-reading pauses (30-40 s in the script) are held by the player in mock mode
 MAX_BAKED_PAUSE_MS = 1500
@@ -90,13 +90,14 @@ def synth(pipes, text, voice, lang, speed, cache_dir):
     return wav
 
 
-def render_part(part, voices, pipes, speed, cache_dir, out_dir):
+def render_part(part, voices, pipes, speed, cache_dir, out_dir, precache=False):
     speakers = {s['id']: s for s in part['speakers']}
     assignment = {}
     for sid, sp in speakers.items():
         assignment[sid] = voice_for(sp, voices)
     used = [v for v, _ in assignment.values()]
-    if len(set(used)) != len(used):
+    # VSTEP Part 1 holds eight unrelated clips: speakers of different clips may share a voice (never inside one clip).
+    if len(set(used)) != len(used) and not part.get('sharedVoices'):
         raise SystemExit(f"{part['id']}: two speakers share a voice: {assignment}")
     timeline, times, holds = [], [], []
     t = 0.0
@@ -129,7 +130,7 @@ def render_part(part, voices, pipes, speed, cache_dir, out_dir):
             old.unlink()
     transcript_sha = sha(json.dumps([[l['speaker'], l['text']] for l in part['lines']], ensure_ascii=False))
     return {
-        'file': f'audio/kokoro/{name}',
+        'file': f'audio/{out_dir.name}/{name}',
         'bytes': mp3.stat().st_size,
         'durationSec': round(t, 1),
         'mp3Sha256': hashlib.sha256(mp3.read_bytes()).hexdigest(),
@@ -138,7 +139,7 @@ def render_part(part, voices, pipes, speed, cache_dir, out_dir):
         'speed': speed,
         'lineTimes': times,
         'holds': holds,
-        'precache': part['id'] in CORE,
+        'precache': precache or part['id'] in CORE,
         'words': sum(len(l['text'].split()) for l in part['lines']),
     }
 
@@ -150,6 +151,7 @@ def main():
     ap.add_argument('--speed', type=float, default=1.0)
     ap.add_argument('--out', default=str(ROOT / 'public/audio/kokoro'))
     ap.add_argument('--data', default=str(ROOT / 'public/data/listening.json'))
+    ap.add_argument('--precache', action='store_true', help='flag every rendered part for offline precache (VSTEP bank)')
     args = ap.parse_args()
 
     data = json.loads(Path(args.data).read_text(encoding='utf8'))
@@ -168,17 +170,17 @@ def main():
     print(f'model loaded in {time.time() - t0:.0f}s; rendering {len(ids)} part(s)', flush=True)
     for pid in ids:
         part = parts[pid]
-        if part['audio']['kind'] == 'file' and not part['audio']['src'].startswith('audio/kokoro/'):
+        if part['audio']['kind'] == 'file' and not part['audio']['src'].startswith(f'audio/{out_dir.name}/'):
             print(f'skip {pid}: has its own (non-Kokoro) audio file', flush=True); continue
         t1 = time.time()
-        mf['parts'][pid] = render_part(part, voices, pipes, args.speed, cache_dir, out_dir)
+        mf['parts'][pid] = render_part(part, voices, pipes, args.speed, cache_dir, out_dir, args.precache)
         e = mf['parts'][pid]
         print(f"{pid}: {e['durationSec']}s, {e['bytes'] // 1024} KiB, {e['words'] / (e['durationSec'] / 60):.0f} wpm incl. pauses, {time.time() - t1:.0f}s", flush=True)
         mf['engine'] = {
             'name': 'Kokoro-82M', 'modelRepo': 'hexgrad/Kokoro-82M', 'modelLicense': 'Apache-2.0', 'modelVersion': 'v1.0',
             'kokoroPackage': md.version('kokoro'), 'misakiPackage': md.version('misaki'), 'torch': md.version('torch'),
             'sampleRate': SR, 'bitrateKbps': 64, 'generator': GEN_VERSION, 'voices': voices,
-            'note': 'Synthetic practice audio. Not an official IELTS recording.',
+            'note': 'Synthetic practice audio. Not an official IELTS or VSTEP recording.',
         }
         mf_path.write_text(json.dumps(mf, indent=1, ensure_ascii=False), encoding='utf8')
     print('done', flush=True)
