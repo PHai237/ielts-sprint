@@ -4,10 +4,10 @@ import { FocusShell } from '../components/Layout';
 import { QuestionGroupView, QuestionNav, ScoreSummary } from '../components/Questions';
 import { TimerChip } from '../components/TimerChip';
 import { Badge, Empty, ErrorBox, Loading, Modal, Notice, PageHeader, cx } from '../components/ui';
-import { listeningBand } from '../lib/bands';
 import { reviewedQuestions } from '../lib/contentQuality';
 import { asset } from '../lib/base';
 import { useData } from '../lib/data';
+import { EXAM, listeningScore } from '../lib/vstep';
 import { audioCacheState, downloadAudio, type AudioCacheState } from '../lib/offlineAudio';
 import { recordAttempt } from '../lib/progress';
 import { qtypeVi } from '../lib/qtypes';
@@ -21,7 +21,7 @@ import type { Attempt } from '../lib/storage';
 import { formatClock } from '../lib/timer';
 import { saveMockPart } from './mockStore';
 
-const REVIEW_SEC = 120; // computer-delivered IELTS: 2 minutes to check answers after the audio
+const REVIEW_SEC = 120; // practice setting (not an official rule): 2 minutes to check answers after the audio
 
 export function ListeningList() {
   const d = useData('listening');
@@ -33,38 +33,32 @@ export function ListeningList() {
   if (d.status === 'error') return <ErrorBox message={d.error} />;
   const partById = new Map(d.data.parts.map((p) => [p.id, p]));
   const best = (id: string) => s.attempts.filter((a) => a.skill === 'listening' && a.refId === id).sort((a, b) => b.correct / b.total - a.correct / a.total)[0];
-  const partMatches = (p: ListeningPart) => (!partFilter || String(p.part) === partFilter) && (!type || p.groups.some((g) => g.qtype === type)) && (!query.has('reviewed') || reviewedQuestions(p.groups.flatMap((g) => g.questions)));
-  const isAid = (t: ListeningTest) => t.partIds.every((id) => { const a = partById.get(id)?.audio; return a?.kind === 'file' && a.engine === 'ielts-ai-dataset'; });
-  const fileTests = d.data.tests.filter((t) => t.audioKind === 'file' && (t.partIds.length > 1 || isAid(t)) && t.partIds.some((id) => partMatches(partById.get(id)!)));
-  const speechTests = d.data.tests.filter((t) => t.audioKind !== 'file' && t.partIds.length > 1 && t.partIds.some((id) => partMatches(partById.get(id)!)));
-  const singles = d.data.tests.filter((t) => t.partIds.length === 1 && !isAid(t) && partMatches(partById.get(t.partIds[0]!)!));
-  const engineOf = (p: ListeningPart) => (p.audio.kind === 'file' ? (p.audio.engine === 'kokoro' ? 'MP3 Kokoro' : 'MP3 band 8') : 'giọng trình duyệt');
-  const sourceLabel = (t: ListeningTest) => {
-    const ps = t.partIds.map((id) => partById.get(id)!);
-    const n = ps.filter((p) => p.audio.kind === 'file').length;
-    return n === ps.length ? (ps.every((p) => p.audio.kind === 'file' && p.audio.engine === 'kokoro') ? 'audio MP3 tổng hợp (Kokoro)' : 'audio MP3 tổng hợp (TTS)') : n === 0 ? 'giọng đọc của trình duyệt' : `${n}/${ps.length} part có MP3 tổng hợp, còn lại giọng đọc trình duyệt`;
-  };
+  const partMatches = (p: ListeningPart) => (!partFilter || String(p.part) === partFilter) && (!type || p.groups.some((g) => g.questions.some((q) => q.qtype === type)));
+  const engineOf = (p: ListeningPart) => (p.audio.kind === 'file' ? 'MP3 tổng hợp' : 'giọng trình duyệt');
   const kokoroUrls = (t: ListeningTest) => t.partIds.map((id) => partById.get(id)!).flatMap((p) => (p.audio.kind === 'file' && p.audio.engine === 'kokoro' ? [{ src: p.audio.src, bytes: p.audio.bytes ?? 0 }] : []));
+  const tests = d.data.tests.filter((t) => t.questionCount === EXAM.listening.questions && t.partIds.some((id) => partMatches(partById.get(id)!)));
+  const minis = d.data.tests.filter((t) => !t.id.includes('_dx') && t.questionCount !== EXAM.listening.questions && t.partIds.some((id) => partMatches(partById.get(id)!)));
   const row = (t: ListeningTest) => (
     <div key={t.id} className="card p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h3 className="font-medium text-slate-900 dark:text-white">{t.title}</h3>
-          <p className="text-xs text-slate-500">{t.questionCount} câu · {sourceLabel(t)}</p>
+          <p className="text-xs text-slate-500">{t.questionCount} câu · {t.audioKind === 'file' ? 'audio MP3 tổng hợp (Kokoro), phát tĩnh trên mọi thiết bị' : 'giọng đọc máy của trình duyệt'}</p>
           <OfflineAudioButton files={kokoroUrls(t)} />
         </div>
-        {t.partIds.length === 4 && (
-          <Link to={`/listening/${t.id}?mode=mock`} className="btn btn-outline text-xs">Thi thử cả đề</Link>
-        )}
+        {t.questionCount === EXAM.listening.questions && <Link to={`/listening/${t.id}?mode=mock`} className="btn btn-outline text-xs">Thi thử cả đề (35 câu)</Link>}
       </div>
-      <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
-        {t.partIds.map((pid) => partById.get(pid)!).filter(partMatches).map((p) => {
-          const b = best(`${t.id}#${p.part}`);
+      <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
+        {[1, 2, 3].map((n) => {
+          const ps = t.partIds.map((id) => partById.get(id)!).filter((p) => p.part === n && partMatches(p));
+          if (!ps.length) return null;
+          const q = ps.reduce((c, p) => c + p.groups.reduce((m, g) => m + g.questions.length, 0), 0);
+          const b = best(`${t.id}#${n}`);
           return (
-            <Link key={p.id} to={`/listening/${t.id}?part=${p.part}`} className="min-w-0 rounded-lg border border-slate-200 px-3 py-2 text-sm hover:border-indigo-300 dark:border-slate-800 dark:hover:border-indigo-700">
-              <div className="flex items-center justify-between gap-2"><span className="font-medium">Part {p.part} <span className="text-[11px] font-normal text-slate-500">· {engineOf(p)}</span></span>{p.bandTarget && <span className="text-xs text-slate-500">band ~{p.bandTarget}</span>}</div>
-              <div className="truncate text-slate-600 dark:text-slate-400">{p.title}</div>
-              <div className="mt-1 flex flex-wrap gap-1">{[...new Set(p.groups.map((g) => g.qtype))].map((q) => <Badge key={q}>{qtypeVi(q)}</Badge>)}</div>
+            <Link key={n} to={`/listening/${t.id}?part=${n}`} className="min-w-0 rounded-lg border border-slate-200 px-3 py-2 text-sm hover:border-indigo-300 dark:border-slate-800 dark:hover:border-indigo-700">
+              <div className="font-medium">Part {n} <span className="text-[11px] font-normal text-slate-500">· {q} câu · {engineOf(ps[0]!)}</span></div>
+              <div className="truncate text-xs text-slate-600 dark:text-slate-400">{n === 1 ? '8 thông báo/hội thoại ngắn' : n === 2 ? '3 hội thoại, mỗi bài 4 câu' : '3 bài nói/bài giảng, mỗi bài 5 câu'}</div>
+              <div className="mt-1 flex flex-wrap gap-1">{[...new Set(ps.flatMap((p) => p.groups.flatMap((g) => g.questions.map((qq) => qq.qtype))))].map((qt) => <Badge key={qt}>{qtypeVi(qt)}</Badge>)}</div>
               {b && <div className="mt-1 text-xs font-medium text-indigo-700 dark:text-indigo-300">Tốt nhất: {b.correct}/{b.total}</div>}
             </Link>
           );
@@ -74,41 +68,18 @@ export function ListeningList() {
   );
   return (
     <div>
-      <PageHeader title="Listening" subtitle="Luyện từng part (nghe lại, chỉnh tốc độ, xem transcript sau khi nộp) hoặc thi thử cả đề (chỉ phát một lần)." />
+      <PageHeader title="Listening" subtitle="VSTEP.3-5 Listening: ~40 phút, 3 phần, 35 câu A/B/C/D. Luyện từng phần (nghe lại, chỉnh tốc độ, xem transcript sau khi nộp) hoặc thi thử cả đề (chỉ phát một lần)." />
       <div className="mb-4 flex flex-wrap gap-2">
-        {['', '1', '2', '3', '4'].map((p) => (
+        {['', '1', '2', '3'].map((p) => (
           <Link key={p} to={p ? `/listening?part=${p}` : '/listening'} className={cx('btn text-xs', (partFilter ?? '') === p ? 'btn-primary' : 'btn-outline')}>{p ? `Part ${p}` : 'Tất cả'}</Link>
         ))}
       </div>
       {type && <Notice className="mb-4">Đang lọc dạng <b>{qtypeVi(type)}</b>. <Link className="underline" to="/listening">Bỏ lọc</Link></Notice>}
-      {!speechSupported() && <Notice tone="warn" className="mb-4">Trình duyệt này không có giọng đọc (Web Speech API), nên chỉ dùng được các đề có file audio. Hãy dùng Chrome, Edge hoặc Safari bản mới.</Notice>}
-      <h2 className="mb-2 mt-2 text-lg font-semibold">Đề có file audio</h2>
-      <Notice className="mb-3">Audio MP3 là giọng đọc máy (synthetic TTS), <b>không phải bản thu IELTS chính thức</b>. Nhãn “Kokoro” = tạo bằng mô hình Kokoro-82M (Apache-2.0) cho bộ luyện tập; đề band 8 của ielts-ai-dataset (CC BY 4.0) khó hơn: dùng để làm quen tốc độ, đừng nản nếu điểm thấp.</Notice>
-      <div className="grid grid-cols-1 gap-3">{fileTests.map(row)}</div>
-      <h2 className="mb-2 mt-8 text-lg font-semibold">Đề luyện tập · MP3 tổng hợp hoặc giọng đọc trình duyệt</h2>
-      <Notice className="mb-3">Kịch bản nhiều vai (CC0). Part có nhãn “MP3 Kokoro” chạy từ file tĩnh nên nghe giống nhau trên mọi thiết bị; part còn lại dùng giọng đọc có sẵn của trình duyệt (chất lượng phụ thuộc máy). Part 1–2 phù hợp nhất với mục tiêu 5.5.</Notice>
-      <div className="grid grid-cols-1 gap-3">{speechTests.map(row)}</div>
-      {singles.length > 0 && (
-        <>
-          <h2 className="mb-2 mt-8 text-lg font-semibold">Part luyện thêm</h2>
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            {singles.map((t) => {
-              const p = partById.get(t.partIds[0]!)!;
-              const b = best(`${t.id}#${p.part}`);
-              return (
-                <div key={t.id} className="card px-4 py-3 text-sm hover:border-indigo-300 dark:hover:border-indigo-700">
-                  <Link to={`/listening/${t.id}?part=${p.part}`} className="block">
-                    <div className="flex items-center justify-between gap-2"><span className="font-medium">Part {p.part} · {p.title}</span>{p.bandTarget && <span className="shrink-0 text-xs text-slate-500">band ~{p.bandTarget}</span>}</div>
-                    <div className="mt-1 flex flex-wrap gap-1">{[...new Set(p.groups.map((g) => g.qtype))].map((q) => <Badge key={q}>{qtypeVi(q)}</Badge>)}<span className="text-xs text-slate-500">{t.questionCount} câu · {engineOf(p)}</span></div>
-                    {b && <div className="mt-1 text-xs font-medium text-indigo-700 dark:text-indigo-300">Tốt nhất: {b.correct}/{b.total}</div>}
-                  </Link>
-                  <OfflineAudioButton files={kokoroUrls(t)} />
-                </div>
-              );
-            })}
-          </div>
-        </>
-      )}
+      <Notice className="mb-3">Audio là <b>giọng đọc máy (synthetic TTS, Kokoro-82M)</b> do dự án tạo từ kịch bản tự soạn, <b>không phải bản thu VSTEP chính thức</b>; chưa có người nghe và duyệt chất lượng phát âm. Part 1: 8 đoạn ngắn, Part 2: 3 hội thoại (4 câu mỗi bài), Part 3: 3 bài nói (5 câu mỗi bài). Tên riêng và số liệu trong kịch bản có thể là hư cấu.</Notice>
+      {!speechSupported() && <Notice tone="warn" className="mb-4">Trình duyệt này không có giọng đọc (Web Speech API); các đề có file audio vẫn dùng được bình thường.</Notice>}
+      <h2 className="mb-2 mt-2 text-lg font-semibold">Đề đầy đủ (35 câu)</h2>
+      <div className="grid grid-cols-1 gap-3">{tests.map(row)}</div>
+      {minis.length > 0 && (<><h2 className="mb-2 mt-8 text-lg font-semibold">Bài ngắn</h2><div className="grid grid-cols-1 gap-3">{minis.map(row)}</div></>)}
     </div>
   );
 }
@@ -145,7 +116,7 @@ function ListeningSession({ test, parts, mode, mockId, refId, title, back }: { t
 
   function submit() {
     const score = gradeAll(questions, sess.answers);
-    const band = questions.length === 40 && reviewedQuestions(questions) ? listeningBand(score.correct) : null;
+    const band = questions.length === EXAM.listening.questions && reviewedQuestions(questions) ? listeningScore(score.correct, questions.length) : null;
     setState((s) => recordAttempt(s, { skill: 'listening', refId, title, mode, ...(band !== null && exam ? { band } : {}) }, questions.map((q) => ({ q, result: score.results[q.id]! }))));
     if (mockId) saveMockPart(mockId, 'listening', { testId: test.id, raw: score.correct, total: questions.length, band });
     sess.clear();
@@ -164,14 +135,14 @@ function ListeningSession({ test, parts, mode, mockId, refId, title, back }: { t
       <FocusShell title={title} back={back}>
         <div className="card mx-auto max-w-xl p-6">
           <h1 className="text-xl font-semibold">{title}</h1>
-          {!reviewedQuestions(questions) && <Notice tone="warn" className="mt-3">Bài luyện bổ sung chưa kiểm định đủ đáp án. Vẫn chấm số câu đúng theo key hiện có, nhưng không quy đổi band.</Notice>}
+          {!reviewedQuestions(questions) && <Notice tone="warn" className="mt-3">Bài luyện bổ sung chưa kiểm định đủ đáp án. Vẫn chấm số câu đúng theo key hiện có, nhưng không quy đổi điểm.</Notice>}
           <ul className="mt-3 space-y-1 text-sm text-slate-600 dark:text-slate-400">
-            <li>• {parts.length} part · {questions.length} câu{questions.length === 40 && reviewedQuestions(questions) ? ' (đủ đề, có quy đổi band ước lượng)' : ''}</li>
+            <li>• {parts.length} đoạn nghe · {questions.length} câu{questions.length === EXAM.listening.questions && reviewedQuestions(questions) ? ' (đủ đề 35 câu, có điểm ước lượng)' : ''}</li>
             {exam ? <>
               <li>• <b>Chế độ thi thử:</b> audio chỉ phát <b>một lần</b>, không tua, không xem transcript.</li>
               <li>• Sau khi audio kết thúc, bạn có {REVIEW_SEC / 60} phút kiểm tra rồi bài tự nộp.</li>
             </> : <li>• <b>Chế độ luyện tập:</b> nghe lại, chỉnh tốc độ; transcript và giải thích hiện sau khi nộp.</li>}
-            <li>• Đáp án tự động lưu. {needsSpeech ? (parts.some((p) => p.audio.kind === 'file') ? 'Một số part là file MP3 tổng hợp, part khác là giọng đọc máy của trình duyệt (synthetic).' : 'Âm thanh là giọng đọc máy của trình duyệt (synthetic).') : 'Âm thanh là file MP3 tổng hợp (synthetic TTS), không phải bản thu IELTS chính thức.'}</li>
+            <li>• Đáp án tự động lưu. {needsSpeech ? (parts.some((p) => p.audio.kind === 'file') ? 'Một số part là file MP3 tổng hợp, part khác là giọng đọc máy của trình duyệt (synthetic).' : 'Âm thanh là giọng đọc máy của trình duyệt (synthetic).') : 'Âm thanh là file MP3 tổng hợp (synthetic TTS), không phải bản thu VSTEP chính thức.'}</li>
             <li>• Đeo tai nghe và kiểm tra âm lượng trước khi bắt đầu.</li>
           </ul>
           {needsSpeech && !speechSupported() && <Notice tone="warn" className="mt-3">Trình duyệt không hỗ trợ giọng đọc. {exam ? 'Không thể thi thử đề này.' : 'Bạn vẫn có thể làm bài bằng cách đọc transcript sau khi nộp, nhưng sẽ không luyện được kỹ năng nghe.'}</Notice>}
@@ -193,8 +164,8 @@ function ListeningSession({ test, parts, mode, mockId, refId, title, back }: { t
       {result && (
         <>
           <ScoreSummary correct={result.correct} total={result.total} extra={
-            <div><div className="text-xs font-medium uppercase text-slate-500">Band ước lượng</div><div className="text-3xl font-semibold">{questions.length === 40 && reviewedQuestions(questions) ? listeningBand(result.correct) : '—'}</div>
-              <div className="max-w-xs text-xs text-slate-500">{questions.length === 40 && reviewedQuestions(questions) ? 'Theo bảng quy đổi tham khảo; ngưỡng thật thay đổi theo đề.' : 'Chỉ quy đổi band cho đề đủ 40 câu và đã kiểm định đáp án.'}</div></div>
+            <div><div className="text-xs font-medium uppercase text-slate-500">Điểm ước lượng (thang 10)</div><div className="text-3xl font-semibold">{questions.length === EXAM.listening.questions && reviewedQuestions(questions) ? listeningScore(result.correct, questions.length) : '—'}</div>
+              <div className="max-w-xs text-xs text-slate-500">{questions.length === EXAM.listening.questions && reviewedQuestions(questions) ? 'Tỷ lệ đúng quy về thang 10, làm tròn 0.5 — điểm luyện tập, không phải điểm thi chính thức.' : 'Chỉ ước lượng điểm cho đề đủ 35 câu; phần ngắn chỉ có số câu đúng.'}</div></div>
           } />
           <Notice tone="ok" className="mb-4">Câu sai đã vào <Link to="/mistakes" className="underline">Sổ lỗi sai</Link>. Transcript ở cuối trang, câu chứa đáp án được đánh dấu số câu.</Notice>
         </>
@@ -481,7 +452,7 @@ function ListeningPlayer({ parts, exam, extra, setExtra, onAllEnded, forceSpeech
         </span>
       </div>
       <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800"><div className="h-full bg-indigo-600 dark:bg-indigo-400" style={{ width: `${progress}%` }} /></div>
-      <p className="mt-2 text-xs text-slate-500">{isSpeech(part) ? 'Synthetic practice audio: giọng đọc máy của trình duyệt.' : part.audio.kind === 'file' && part.audio.engine === 'kokoro' ? 'Synthetic practice audio (Kokoro-82M, tạo sẵn thành file MP3) — không phải bản thu IELTS chính thức.' : 'Synthetic practice audio (TTS) — không phải audio thi chính thức.'}{!exam && part.scenario ? ` Tình huống: ${part.scenario}` : ''}</p>
+      <p className="mt-2 text-xs text-slate-500">{isSpeech(part) ? 'Synthetic practice audio: giọng đọc máy của trình duyệt.' : part.audio.kind === 'file' && part.audio.engine === 'kokoro' ? 'Synthetic practice audio (Kokoro-82M, tạo sẵn thành file MP3) — không phải bản thu VSTEP chính thức.' : 'Synthetic practice audio (TTS) — không phải audio thi chính thức.'}{!exam && part.scenario ? ` Tình huống: ${part.scenario}` : ''}</p>
       {error && <Notice tone="warn" className="mt-2">{error}</Notice>}
     </div>
   );

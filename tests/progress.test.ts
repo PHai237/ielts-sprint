@@ -59,52 +59,88 @@ describe('adaptive priorities', () => {
   });
 });
 
-describe('6-day plan', () => {
+describe('VSTEP quick plan', () => {
   const state = () => migrate({ settings: { examDate: '2026-12-06', examTime: '08:00', dailyMinutes: 210 } });
-  it('starts six days before the exam and ends with exam day', () => {
-    const p = buildPlan(state(), Date.parse('2026-11-30T05:00:00Z'));
-    assert.equal(p.length, 7);
-    assert.equal(p[0]!.date, '2026-11-30');
-    assert.equal(p[5]!.date, '2026-12-05');
-    assert.equal(p[6]!.date, '2026-12-06');
-    assert.equal(p[4]!.title, 'Thi thử & chữa lỗi');
+  const DEC1 = Date.parse('2026-12-01T05:00:00Z'); // 12:00 on 01/12 in Vietnam
+  it('default: five study days 01/12–05/12 and exam day 06/12, in the order of the brief', () => {
+    const p = buildPlan(state(), DEC1);
+    assert.equal(p.length, 6);
+    assert.deepEqual(p.map((d) => d.date), ['2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05', '2026-12-06']);
+    assert.match(p[0]!.title, /Làm quen VSTEP/);
+    assert.match(p[1]!.title, /Listening Part 1–2/);
+    assert.match(p[2]!.title, /Writing Task 1–2 & Speaking Part 2/);
+    assert.match(p[3]!.title, /Thi thử đủ 4 kỹ năng/);
+    assert.match(p[4]!.title, /Speaking Part 3/);
+    assert.equal(p[5]!.title, 'Ngày thi');
+  });
+  it('contains no IELTS-specific strategy', () => {
+    const text = JSON.stringify(buildPlan(state(), DEC1));
+    assert.ok(!/IELTS|TRUE\/FALSE|matching headings|band|Academic|General Training|cue card|Task 1 biểu đồ/i.test(text));
+  });
+  it('is computed from today and the exam date: late start compresses, exam moved extends to five days', () => {
+    const at = (iso: string, exam: string) => buildPlan(migrate({ settings: { examDate: exam, dailyMinutes: 240 } }), Date.parse(iso));
+    const dec3 = at('2026-12-03T05:00:00Z', '2026-12-06');
+    assert.equal(dec3.length, 4);
+    assert.equal(dec3[0]!.date, '2026-12-03');
+    assert.ok(dec3.some((d) => d.tasks.some((t) => /Thi thử Listening/.test(t.title))), 'the mock day survives compression');
+    assert.equal(at('2026-12-05T05:00:00Z', '2026-12-06').length, 2);
+    assert.equal(at('2026-12-07T05:00:00Z', '2026-12-06').length, 1); // exam day passed: only the exam day is left
+    const early = at('2026-11-20T05:00:00Z', '2026-12-20');
+    assert.equal(early.length, 6);
+    assert.equal(early[0]!.date, '2026-12-15');
+  });
+  it('a stored plan start keeps earlier days visible after the first day', () => {
+    const s = migrate({ settings: { examDate: '2026-12-06', planStart: '2026-12-01' } });
+    const p = buildPlan(s, Date.parse('2026-12-04T05:00:00Z'));
+    assert.equal(p[0]!.date, '2026-12-01');
+    assert.equal(p.length, 6);
+  });
+  it('task ids stay stable when the plan is compressed (completed tasks are kept)', () => {
+    const full = buildPlan(state(), DEC1).flatMap((d) => d.tasks.map((t) => t.id));
+    const compressed = buildPlan(migrate({ settings: { examDate: '2026-12-06', dailyMinutes: 300 } }), Date.parse('2026-12-03T05:00:00Z')).flatMap((d) => d.tasks.map((t) => t.id));
+    for (const id of compressed.filter((x) => !x.endsWith('weak'))) assert.ok(full.includes(id), id);
   });
   it('fits each day into the daily time budget and keeps the day before the exam light', () => {
     const s = state();
     s.settings.dailyMinutes = 120;
-    const p = buildPlan(s, Date.parse('2026-11-30T05:00:00Z'));
-    for (const d of p.slice(0, 6)) assert.ok(d.totalMinutes <= 125, `${d.date} ${d.totalMinutes}`);
+    const p = buildPlan(s, DEC1);
+    for (const d of p.slice(0, 5)) assert.ok(d.totalMinutes <= 125, `${d.date} ${d.totalMinutes}`);
     const s2 = state();
-    s2.settings.dailyMinutes = 400;
-    assert.ok(buildPlan(s2)[5]!.totalMinutes <= 150);
+    s2.settings.dailyMinutes = 300;
+    assert.ok(buildPlan(s2, DEC1)[4]!.totalMinutes <= 150);
   });
-  it('adds a drill for the biggest weakness', () => {
+  it('adds a drill for the biggest weakness on the next study days', () => {
     let s = state();
-    s = recordAttempt(s, { skill: 'reading', refId: 'p', title: 'p', mode: 'practice' }, Array.from({ length: 5 }, (_, i) => graded(`m${i}`, 'matching_headings', ['i'], 'ii')));
-    const p = buildPlan(s, Date.parse('2026-11-30T05:00:00Z'));
-    assert.ok(p[1]!.tasks.some((t) => t.adaptive && t.route.includes('matching_headings')));
+    s = recordAttempt(s, { skill: 'reading', refId: 'p', title: 'p', mode: 'practice' }, Array.from({ length: 5 }, (_, i) => graded(`m${i}`, 'vocab_context', ['A'], 'B')));
+    const p = buildPlan(s, DEC1);
+    assert.ok(p.slice(0, 3).some((d) => d.tasks.some((t) => t.adaptive && t.route.includes('vocab_context'))));
   });
   it('respects all supported budgets without shortening timed mocks', () => {
     for (let budget = 60; budget <= 300; budget += 15) {
       const s = state();
       s.settings.dailyMinutes = budget;
-      const days = buildPlan(s);
+      const days = buildPlan(s, DEC1);
       for (const day of days) assert.ok(day.totalMinutes <= budget, `${budget}: ${day.date}`);
-      const mock = days[4]!;
+      const mock = days[3]!;
       for (const task of mock.tasks) {
-        if (task.title.includes('Reading') || task.title.includes('Writing')) assert.equal(task.minutes, 60);
+        if (task.title.includes('Reading')) assert.equal(task.minutes, 60);
+        if (task.title.includes('Writing')) assert.equal(task.minutes, 60);
+        if (task.title.includes('Listening')) assert.equal(task.minutes, 40);
       }
       if (budget < 210) assert.match(mock.focus, /từng kỹ năng/);
     }
   });
   it('auto-completes a task when an attempt of that skill happens on that Vietnam date', () => {
-    let s = state();
-    const at = Date.parse('2026-12-01T16:30:00Z'); // 23:30 on 01/12 in Vietnam
+    let s = migrate({ settings: { examDate: '2026-12-06', planStart: '2026-12-01' } });
+    const at = Date.parse('2026-12-02T16:30:00Z'); // 23:30 on 02/12 in Vietnam
     s = recordAttempt(s, { skill: 'listening', refId: 'x', title: 'x', mode: 'practice' }, [graded('a', 'x', ['a'], 'a')], at);
     const p = buildPlan(s, at);
-    const day2 = p[1]!;
-    assert.equal(day2.date, '2026-12-01');
+    const day2 = p.find((d) => d.date === '2026-12-02')!;
     assert.ok(isTaskDone(s, day2, day2.tasks.find((t) => t.auto === 'listening')!));
+  });
+  it('every day links its tasks to external practice where the brief asks for it', () => {
+    const extras = buildPlan(state(), DEC1).flatMap((d) => d.tasks.flatMap((t) => t.extras ?? []));
+    assert.ok(extras.includes('vnu-sample') && extras.includes('aoe-listening') && extras.includes('aoe-reading') && extras.includes('aoe-writing') && extras.includes('aoe-speaking'));
   });
 });
 

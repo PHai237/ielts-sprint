@@ -1,9 +1,9 @@
 {
-  "name": "ielts-sprint",
+  "name": "vstep-sprint",
   "private": true,
-  "version": "1.0.0",
+  "version": "2.0.0",
   "type": "module",
-  "description": "Website ôn thi IELTS cấp tốc 6 ngày cho người Việt — chạy tĩnh, không backend, không API key.",
+  "description": "Website ôn thi VSTEP.3-5 cấp tốc (mục tiêu B1) cho người Việt — chạy tĩnh, không backend, không API key.",
   "license": "MIT",
   "scripts": {
     "dev": "vite",
@@ -13,6 +13,7 @@
     "test": "tsx --test tests/*.test.ts",
     "e2e": "node e2e/run.mjs",
     "import-data": "tsx scripts/import-data.ts --bandready ../ielts-prep --aidataset ../ielts-ai-dataset",
+    "build-vstep": "tsx scripts/build-vstep.ts",
     "lint": "eslint .",
     "e2e:production": "node e2e/production.mjs"
   },

@@ -1,22 +1,34 @@
 import { z } from 'zod';
 import type { DiagnosisCode } from './scoring';
+import { EXAM, type Level, type ScoredSkill } from './vstep';
 
 /**
  * All progress lives in this browser (localStorage). Nothing is sent anywhere.
  * The whole state can be exported/imported as JSON (with a schema version) from Cài đặt.
+ *
+ * VSTEP Sprint uses its own storage key. The previous IELTS Sprint progress stays untouched under LEGACY_KEY (it is never
+ * merged into VSTEP statistics); only name, theme, explanation language and vocabulary box levels are carried over once.
+ * `band` fields in attempts/mocks hold a VSTEP score on the 0–10 scale (name kept for storage compatibility).
  */
 export const STATE_VERSION = 1;
-const KEY = 'ielts-sprint:v1';
+export const APP_ID = 'vstep-sprint';
+const KEY = 'vstep-sprint:v1';
+export const LEGACY_KEY = 'ielts-sprint:v1';
 
 export type Skill = 'listening' | 'reading' | 'writing' | 'speaking' | 'vocab' | 'grammar';
-export type TestFormat = 'academic' | 'general_training';
 
 export interface Settings {
   name: string;
-  format: TestFormat;
+  /** required output level (graduation standard); B1 = bậc 3 is the assumed default */
+  level: Level;
+  /** practice target score, 0–10 */
+  targetScore: number;
+  /** optional per-skill minimum scores if the school has its own rule */
+  minSkill: Partial<Record<ScoredSkill, number>>;
   examDate: string; // YYYY-MM-DD, Asia/Ho_Chi_Minh
+  /** first study day of the quick plan (YYYY-MM-DD); recomputed when the exam date changes */
+  planStart?: string;
   examTime: string; // HH:mm
-  targetBand: number;
   dailyMinutes: number;
   theme: 'light' | 'dark' | 'system';
   explainLang: 'vi' | 'en';
@@ -76,7 +88,7 @@ export interface MockRecord {
   id: string;
   startedAt: number;
   listening?: { testId: string; raw: number; total: number; band: number | null };
-  reading?: { testId: string; raw: number; total: number; band: number | null; format: TestFormat };
+  reading?: { testId: string; raw: number; total: number; band: number | null };
   writing?: { band: number; note?: string };
   speaking?: { band: number; note?: string };
 }
@@ -97,10 +109,11 @@ export interface State {
 
 export const DEFAULT_SETTINGS: Settings = {
   name: '',
-  format: 'academic',
+  level: 'B1',
+  targetScore: 5.5,
+  minSkill: {},
   examDate: '2026-12-06',
   examTime: '08:00',
-  targetBand: 5.5,
   dailyMinutes: 210,
   theme: 'system',
   explainLang: 'vi',
@@ -121,25 +134,26 @@ export const emptyState = (): State => ({
 });
 
 const finite = z.number().finite();
-const band = finite.min(0).max(9).multipleOf(0.5);
+const band = finite.min(0).max(10).multipleOf(0.5);
 const skill = z.enum(['listening', 'reading', 'writing', 'speaking', 'vocab', 'grammar']);
-const format = z.enum(['academic', 'general_training']);
 const strings = z.record(z.string(), z.string());
 const checks = z.record(z.string(), z.boolean());
 const SettingsFile = z.object({
-  name: z.string(), format,
+  name: z.string(), level: z.enum(['B1', 'B2', 'C1']),
+  planStart: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  targetScore: band, minSkill: z.partialRecord(z.enum(['listening', 'reading', 'writing', 'speaking']), band),
   examDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((v) => {
     const d = new Date(`${v}T00:00:00Z`);
     return Number.isFinite(d.getTime()) && d.toISOString().slice(0, 10) === v;
   }),
   examTime: z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/),
-  targetBand: band, dailyMinutes: finite.int().min(60).max(1440),
+  dailyMinutes: finite.int().min(60).max(1440),
   theme: z.enum(['light', 'dark', 'system']), explainLang: z.enum(['vi', 'en']),
 }).partial();
-const resultFile = z.object({ testId: z.string(), raw: finite.int().min(0).max(40), total: finite.int().positive(), band: band.nullable() })
-  .refine((v) => v.raw <= v.total && (v.total === 40 || v.band === null));
+const resultFile = (full: number) => z.object({ testId: z.string(), raw: finite.int().min(0).max(40), total: finite.int().positive(), band: band.nullable() })
+  .refine((v) => v.raw <= v.total && (v.total === full || v.band === null));
 const StateFile = z.object({
-  app: z.literal('ielts-sprint'),
+  app: z.literal(APP_ID),
   version: z.number().int(),
   exportedAt: z.string(),
   state: z.object({
@@ -148,7 +162,7 @@ const StateFile = z.object({
       id: z.string(), skill, refId: z.string(), title: z.string(), mode: z.enum(['practice', 'mock', 'diagnostic', 'retry']),
       at: finite, correct: finite.int().nonnegative(), total: finite.int().nonnegative(),
       byType: z.record(z.string(), z.tuple([finite.int().nonnegative(), finite.int().nonnegative()])), band: band.optional(),
-    }).refine((v) => v.correct <= v.total && (v.band === undefined || (v.total === 40 && ['reading', 'listening'].includes(v.skill))))),
+    }).refine((v) => v.correct <= v.total && (v.band === undefined || (v.skill === 'listening' && v.total === EXAM.listening.questions) || (v.skill === 'reading' && v.total === EXAM.reading.questions)))),
     mistakes: z.record(z.string(), z.object({
       id: z.string(), skill, qtype: z.string(), refId: z.string(), prompt: z.string(), given: z.string(), correct: z.array(z.string()),
       diagnoses: z.array(z.enum(['empty', 'over_limit', 'plural', 'spelling', 'article', 'number_format', 'wrong_choice', 'wrong'])),
@@ -158,8 +172,8 @@ const StateFile = z.object({
     writing: z.record(z.string(), z.object({ text: z.string(), updatedAt: finite, checks, secondsUsed: finite.nonnegative() })).optional(),
     vocab: z.record(z.string(), z.object({ box: finite.int().min(0).max(5), due: finite })).optional(),
     planDone: checks.optional(),
-    mocks: z.array(z.object({ id: z.string(), startedAt: finite, listening: resultFile.optional(),
-      reading: z.object({ testId: z.string(), raw: finite.int().min(0).max(40), total: finite.int().positive(), band: band.nullable(), format }).refine((v) => v.raw <= v.total && (v.total === 40 || v.band === null)).optional(),
+    mocks: z.array(z.object({ id: z.string(), startedAt: finite, listening: resultFile(EXAM.listening.questions).optional(),
+      reading: resultFile(EXAM.reading.questions).optional(),
       writing: z.object({ band, note: z.string().optional() }).optional(), speaking: z.object({ band, note: z.string().optional() }).optional(),
     })).optional(),
     highlights: z.record(z.string(), z.array(z.object({ pid: z.string(), start: finite.int().nonnegative(), end: finite.int().nonnegative() }))).optional(),
@@ -175,7 +189,7 @@ export function migrate(raw: unknown): State {
     ...base,
     ...r,
     version: STATE_VERSION,
-    settings: { ...base.settings, ...(r.settings ?? {}) },
+    settings: { ...base.settings, ...(r.settings ?? {}), minSkill: { ...((r.settings as Partial<Settings> | undefined)?.minSkill ?? {}) } },
     attempts: Array.isArray(r.attempts) ? r.attempts : [],
     mistakes: r.mistakes ?? {},
     inProgress: r.inProgress ?? {},
@@ -188,7 +202,7 @@ export function migrate(raw: unknown): State {
 }
 
 export function exportState(s: State): string {
-  return JSON.stringify({ app: 'ielts-sprint', version: STATE_VERSION, exportedAt: new Date().toISOString(), state: s }, null, 2);
+  return JSON.stringify({ app: APP_ID, version: STATE_VERSION, exportedAt: new Date().toISOString(), state: s }, null, 2);
 }
 
 export function parseImport(text: string): State {
@@ -196,7 +210,7 @@ export function parseImport(text: string): State {
   let json: unknown;
   try { json = JSON.parse(text); } catch { throw new Error('File không phải JSON hợp lệ.'); }
   const r = StateFile.safeParse(json);
-  if (!r.success) throw new Error('File không đúng định dạng xuất của IELTS Sprint.');
+  if (!r.success) throw new Error(json && typeof json === 'object' && (json as { app?: unknown }).app === 'ielts-sprint' ? 'Đây là file tiến độ của IELTS Sprint cũ. VSTEP Sprint không nhập dữ liệu IELTS để tránh trộn thống kê.' : 'File không đúng định dạng xuất của VSTEP Sprint.');
   if (r.data.version > STATE_VERSION) throw new Error('File được tạo bởi phiên bản mới hơn của ứng dụng.');
   return migrate({ ...r.data.state, onboarded: true });
 }
@@ -211,12 +225,42 @@ function storage(): StorageLike | null {
   try { return typeof localStorage !== 'undefined' ? localStorage : null; } catch { return null; }
 }
 
+/**
+ * First run after the IELTS → VSTEP conversion: take over only what is not an IELTS result (name, theme, explanation language,
+ * vocabulary boxes). Attempts, mistakes, writing drafts and mock results are NOT imported; the old key stays as a backup.
+ */
+export function carryOverFromLegacy(legacyRaw: string): State {
+  const base = emptyState();
+  try {
+    const old = JSON.parse(legacyRaw) as Partial<State> & { settings?: Partial<Settings> };
+    return {
+      ...base,
+      settings: {
+        ...base.settings,
+        name: typeof old.settings?.name === 'string' ? old.settings.name : '',
+        ...(old.settings?.theme === 'light' || old.settings?.theme === 'dark' || old.settings?.theme === 'system' ? { theme: old.settings.theme } : {}),
+        ...(old.settings?.explainLang === 'en' || old.settings?.explainLang === 'vi' ? { explainLang: old.settings.explainLang } : {}),
+      },
+      vocab: old.vocab && typeof old.vocab === 'object' ? old.vocab : {},
+    };
+  } catch {
+    return base;
+  }
+}
+
+/** Raw IELTS Sprint progress still stored on this device (for the backup download), or null. */
+export function legacyBackup(): string | null {
+  try { return storage()?.getItem(LEGACY_KEY) ?? null; } catch { return null; }
+}
+
 function load(): State {
   const s = storage();
   if (!s) return emptyState();
   try {
     const raw = s.getItem(KEY);
-    return raw ? migrate(JSON.parse(raw)) : emptyState();
+    if (raw) return migrate(JSON.parse(raw));
+    const legacy = s.getItem(LEGACY_KEY);
+    return legacy ? carryOverFromLegacy(legacy) : emptyState();
   } catch {
     return emptyState();
   }

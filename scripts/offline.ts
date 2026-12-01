@@ -4,13 +4,15 @@ import { join, resolve } from 'node:path';
 import type { Plugin } from 'vite';
 
 /**
- * Files the service worker downloads on first visit. Everything the app shell and data need, plus the original MP3s
- * and the few audio files flagged `precache` in public/audio/kokoro/manifest.json. The rest of the Kokoro MP3 bank
- * (tens of MB) is NOT precached: the learner downloads parts on purpose (src/lib/offlineAudio.ts).
+ * Files the service worker downloads on first visit: the app shell, the VSTEP data and the VSTEP MP3s flagged `precache` in
+ * public/audio/vstep/manifest.json. The IELTS archive (public/data/{reading,listening,writing,speaking,manifest}.json,
+ * public/audio/kokoro, public/audio/ielts-ai-dataset, public/media) is still deployed for reference but is never precached,
+ * because the app no longer loads it.
  */
-export function precacheList(files: string[], kokoroManifest: { parts?: Record<string, { file: string; precache?: boolean }> } | null): string[] {
-  const core = new Set(Object.values(kokoroManifest?.parts ?? {}).filter((p) => p.precache).map((p) => p.file));
-  return files.filter((f) => !f.startsWith('audio/kokoro/') || core.has(f));
+export const ARCHIVE_PATHS: RegExp[] = [/^audio\/(kokoro|ielts-ai-dataset)\//, /^media\//, /^data\/(reading|listening|writing|speaking|manifest)\.json$/];
+export function precacheList(files: string[], vstepManifest: { parts?: Record<string, { file: string; precache?: boolean }> } | null): string[] {
+  const core = new Set(Object.values(vstepManifest?.parts ?? {}).filter((p) => p.precache).map((p) => p.file));
+  return files.filter((f) => !ARCHIVE_PATHS.some((re) => re.test(f)) && (!f.startsWith('audio/vstep/') || core.has(f)));
 }
 
 /** Cache this exact build, scoped to its Pages repository, including lazy data and the core MP3s. */
@@ -26,21 +28,23 @@ export function offline(): Plugin {
       // Pages' upload artifact excludes dotfiles (including .nojekyll). They are
       // host metadata, not offline resources: one missing file rejects addAll.
       const all = walk('').filter((f) => f !== 'sw.js' && !f.split('/').some((part) => part.startsWith('.')));
-      const kokoroPath = join(out, 'audio/kokoro/manifest.json');
+      const kokoroPath = join(out, 'audio/vstep/manifest.json');
       const files = precacheList(all, existsSync(kokoroPath) ? JSON.parse(readFileSync(kokoroPath, 'utf8')) : null);
       const hash = createHash('sha256');
       for (const f of files) hash.update(readFileSync(join(out, f)));
       writeFileSync(join(out, 'sw.js'), `
-const PREFIX = 'ielts-sprint:' + self.registration.scope;
+const PREFIX = 'vstep-sprint:' + self.registration.scope;
+// Caches of the previous IELTS Sprint build on the same origin/scope are removed on activation (progress lives in localStorage, not here).
+const LEGACY = ['ielts-sprint:' + self.registration.scope, 'ielts-sprint-audio:' + self.registration.scope];
 const CACHE = PREFIX + '${hash.digest('hex').slice(0, 16)}';
 // Learner-requested MP3 downloads live in their own cache so an app update never deletes them.
-const AUDIO = 'ielts-sprint-audio:' + self.registration.scope;
+const AUDIO = 'vstep-sprint-audio:' + self.registration.scope;
 const FILES = ${JSON.stringify(files)};
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES.map(f => new URL(f, self.registration.scope).href))));
 });
 self.addEventListener('activate', event => {
-  event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith(PREFIX) && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => (k.startsWith(PREFIX) && k !== CACHE) || LEGACY.some(l => k.startsWith(l))).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET' || !event.request.url.startsWith(self.registration.scope)) return;

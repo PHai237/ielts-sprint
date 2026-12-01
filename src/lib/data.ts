@@ -1,23 +1,27 @@
 import { useEffect, useState } from 'react';
 import { asset } from './base';
-import type { GrammarPoint, ListeningPart, ListeningTest, Manifest, ReadingPassage, ReadingTest, SpeakingSet, VocabEntry, WritingPrompt } from './schema';
+import type { GrammarPoint, ListeningPart, ListeningTest, Manifest, ReadingPassage, ReadingTest, VocabEntry, VstepSpeakingSet, WritingPrompt } from './schema';
 
 export interface DataMap {
   manifest: Manifest;
   reading: { passages: ReadingPassage[]; tests: ReadingTest[] };
   listening: { parts: ListeningPart[]; tests: ListeningTest[] };
   writing: WritingPrompt[];
-  speaking: SpeakingSet[];
+  speaking: VstepSpeakingSet[];
   vocab: VocabEntry[];
   grammar: GrammarPoint[];
 }
 type Key = keyof DataMap;
+/** VSTEP datasets live in public/data/vstep-*.json. The IELTS files next to them are an archive and are never loaded by the app. */
+export const DATA_FILE: Record<Key, string> = {
+  manifest: 'vstep-manifest', reading: 'vstep-reading', listening: 'vstep-listening', writing: 'vstep-writing', speaking: 'vstep-speaking', vocab: 'vocab', grammar: 'grammar',
+};
 
 const cache = new Map<Key, Promise<unknown>>();
 export function loadData<K extends Key>(key: K): Promise<DataMap[K]> {
   let p = cache.get(key);
   if (!p) {
-    p = fetch(asset(`data/${key}.json`)).then((r) => {
+    p = fetch(asset(`data/${DATA_FILE[key]}.json`)).then((r) => {
       if (!r.ok) throw new Error(`Không tải được dữ liệu ${key} (HTTP ${r.status})`);
       return r.json();
     });

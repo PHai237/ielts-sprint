@@ -87,16 +87,12 @@ try {
     log(`Service Worker ready: ${JSON.stringify(registration)}; waiting for controller`);
     await page.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: 10000 });
     log('Service Worker controls the page');
-    await page.goto(`${base}#/listening/aid-band8-test1?part=1`);
+    await page.goto(`${base}#/listening/vl_02?part=1`);
     await page.getByRole('button', { name: 'Bắt đầu', exact: true }).click();
     await page.getByRole('button', { name: 'Phát', exact: true }).click();
     await page.waitForFunction(() => document.querySelector('audio')?.currentTime > 0.3);
-    const images = await page.evaluate(async () => {
-      const data = await (await fetch('./data/reading.json')).json();
-      const paths = data.passages.flatMap(p => p.groups.map(g => g.layout?.image).filter(Boolean));
-      return Promise.all(paths.map(async p => (await fetch(p)).ok));
-    });
-    assert.ok(images.length && images.every(Boolean));
+    const data = await page.evaluate(async () => Promise.all(['vstep-manifest', 'vstep-reading', 'vstep-listening', 'vstep-writing', 'vstep-speaking', 'vocab', 'grammar'].map(async n => (await fetch(`./data/${n}.json`)).ok)));
+    assert.ok(data.every(Boolean), 'all lazily loaded data files are served under the Pages subpath');
     assert.equal(await page.locator('link[rel=stylesheet]').count(), 1);
   });
   await check('practice MP3 can replay after reaching its end', async () => {
@@ -105,16 +101,16 @@ try {
     await page.getByRole('button', { name: 'Phát', exact: true }).click();
     await page.waitForFunction(() => document.querySelector('audio')?.currentTime > 0.3);
   });
-  await check('Kokoro MP3: practice rewind by lines, exam question-reading hold, opt-in offline download', async () => {
-    const bank = JSON.parse(await readFile(resolve('public/data/listening.json'), 'utf8'));
-    const p1 = bank.parts.find(x => x.id === 'ls_t1_p1'), p2 = bank.parts.find(x => x.id === 'ls_t1_p2');
+  await check('VSTEP MP3: practice rewind by lines, exam question-reading hold, offline precache of the VSTEP bank only', async () => {
+    const bank = JSON.parse(await readFile(resolve('public/data/vstep-listening.json'), 'utf8'));
+    const p1 = bank.parts.find(x => x.id === 'vl_01_p1');
     assert.equal(p1.audio.engine, 'kokoro');
     // practice: play, jump into the middle, "Lùi 2 câu" lands exactly on a line start
-    await page.goto(`${base}#/listening/lt_test_1?part=1`);
+    await page.goto(`${base}#/listening/vl_01?part=1`);
     await page.getByRole('button', { name: 'Bắt đầu', exact: true }).click();
     await page.getByRole('button', { name: 'Phát', exact: true }).click();
     await page.waitForFunction(() => document.querySelector('audio')?.currentTime > 0.3);
-    const target = p1.audio.lineTimes[20][0] + 0.5;
+    const target = p1.audio.lineTimes[14][0] + 0.5;
     await page.evaluate(t => { document.querySelector('audio').currentTime = t; }, target);
     await page.getByRole('button', { name: 'Lùi 2 câu', exact: true }).click();
     const landed = await page.evaluate(() => document.querySelector('audio').currentTime);
@@ -134,7 +130,7 @@ try {
     const clipEnd = await page.evaluate(() => document.querySelector('audio').currentTime);
     assert.ok(Math.abs(clipEnd - p1.audio.lineTimes[cue][1]) < 0.8, `cue clip ended at ${clipEnd}`);
     // exam: reaching the question-reading point pauses the audio and shows the countdown (audio is not skippable)
-    await page.goto(`${base}#/listening/lt_test_1?part=1&mode=mock`);
+    await page.goto(`${base}#/listening/vl_01?part=1&mode=mock`);
     await page.getByRole('button', { name: 'Bắt đầu', exact: true }).click();
     assert.equal(await page.getByText('Transcript ·', { exact: false }).count(), 0);
     await page.getByRole('button', { name: 'Bắt đầu nghe', exact: true }).click();
@@ -142,23 +138,20 @@ try {
     await page.evaluate(t => { document.querySelector('audio').currentTime = t; }, p1.audio.holds[0].at - 0.5);
     await page.getByText(/Thời gian đọc câu hỏi — còn \d+ giây/).waitFor();
     assert.equal(await page.evaluate(() => document.querySelector('audio').paused), true);
-    const holdEnd = await page.evaluate(() => Object.values(JSON.parse(localStorage.getItem('ielts-sprint:v1')).inProgress).find(s => s.key.includes('listening:lt_test_1#1:mock')).extra.holdEnd);
+    const holdEnd = await page.evaluate(() => Object.values(JSON.parse(localStorage.getItem('vstep-sprint:v1')).inProgress).find(s => s.key.includes('listening:vl_01#1:mock')).extra.holdEnd);
     await page.reload();
     await page.getByRole('button', { name: /Tiếp tục phát/ }).click();
     await page.getByText(/Thời gian đọc câu hỏi — còn \d+ giây/).waitFor();
-    assert.equal(await page.evaluate(() => Object.values(JSON.parse(localStorage.getItem('ielts-sprint:v1')).inProgress).find(s => s.key.includes('listening:lt_test_1#1:mock')).extra.holdEnd), holdEnd);
-    // offline copy: core MP3 is precached, the rest only after the learner asks for it
+    assert.equal(await page.evaluate(() => Object.values(JSON.parse(localStorage.getItem('vstep-sprint:v1')).inProgress).find(s => s.key.includes('listening:vl_01#1:mock')).extra.holdEnd), holdEnd);
+    // offline copy: the whole (small) VSTEP bank is precached, the IELTS archive is deployed but never cached
     await page.goto(`${base}#/listening`);
-    await page.getByText('Đề luyện tập · MP3 tổng hợp').waitFor();
-    const before = await page.evaluate(async src => !!(await caches.match(new URL(src, document.baseURI).href)), p2.audio.src);
-    assert.equal(before, false, 'non-core Kokoro MP3 must not be precached');
-    const core = await page.evaluate(async src => !!(await caches.match(new URL(src, document.baseURI).href)), p1.audio.src);
-    assert.equal(core, true, 'core Kokoro MP3 precached');
-    await page.getByRole('button', { name: /Tải về để nghe offline/ }).first().click();
-    await page.getByText('Đã tải về máy').first().waitFor({ timeout: 60000 });
-    assert.equal(await page.evaluate(async src => !!(await caches.match(new URL(src, document.baseURI).href)), p2.audio.src), true);
+    await page.getByText('Đã tải về máy').first().waitFor();
+    const cached = src => page.evaluate(async s => !!(await caches.match(new URL(s, document.baseURI).href)), src);
+    for (const part of bank.parts.filter(x => x.audio.kind === 'file')) assert.equal(await cached(part.audio.src), true, `${part.id} precached`);
+    assert.equal(await cached('audio/ielts-ai-dataset/aid-mock1/section-1.mp3'), false, 'IELTS archive audio must not be precached');
+    assert.equal(await cached('data/reading.json'), false, 'IELTS archive data must not be precached');
     await ctx.setOffline(true);
-    await page.goto(`${base}#/listening/lt_test_1?part=2`);
+    await page.goto(`${base}#/listening/vl_01?part=2`);
     await page.getByRole('button', { name: 'Bắt đầu', exact: true }).click();
     await page.getByRole('button', { name: 'Phát', exact: true }).click();
     await page.waitForFunction(() => document.querySelector('audio')?.currentTime > 0.3);
@@ -166,14 +159,15 @@ try {
   });
   await check('offline cold reload and all main routes (including unvisited data)', async () => {
     await ctx.setOffline(true);
-    for (const route of ['/reading', '/writing', '/speaking', '/vocab', '/grammar', '/mock', '/plan', '/sources']) {
+    for (const route of ['/reading', '/writing', '/speaking', '/vocab', '/grammar', '/mock', '/plan', '/format', '/sources', '/diagnostic', '/settings']) {
       log(`Offline route: ${route}`);
       await page.goto(`${base}#${route}`);
       await page.waitForTimeout(200);
       assert.equal(await page.getByText(/Không tải được dữ liệu/).count(), 0, route);
       assert.ok(await page.locator('h1').textContent(), route);
     }
-    await page.goto(`${base}#/listening/aid-band8-test1?part=1`);
+    await page.goto(`${base}#/listening/vl_02?part=2`);
+    await page.getByRole('button', { name: 'Bắt đầu', exact: true }).click();
     await page.getByRole('button', { name: 'Phát', exact: true }).click();
     await page.waitForFunction(() => document.querySelector('audio')?.currentTime > 0.3);
     const ranges = await page.evaluate(async () => {
@@ -192,18 +186,27 @@ try {
     console.log(`    Native English voices: ${JSON.stringify(voices)}`);
     // Availability is a measurement, not a claim that pronunciation was heard and approved.
   });
-  await check('missing optional MP3 offline explains the problem and offers browser speech', async () => {
+  await check('a missing MP3 offline explains the problem and offers browser speech', async () => {
+    const src = JSON.parse(await readFile(resolve('public/data/vstep-listening.json'), 'utf8')).parts.find(x => x.id === 'vl_02_p3a').audio.src;
+    await page.evaluate(async s => { for (const k of await caches.keys()) await (await caches.open(k)).delete(new URL(s, document.baseURI).href); }, src);
     await ctx.setOffline(true);
-    await page.goto(`${base}#/listening/lt_03?part=1`);
+    await page.goto(`${base}#/listening/vl_02?part=3`);
     await page.getByRole('button', { name: 'Bắt đầu', exact: true }).click();
     await page.getByText(/Bạn đang ngoại tuyến và audio này chưa tải về máy/).waitFor();
     assert.equal(await page.locator('audio').count(), 0);
     await page.getByRole('button', { name: 'Phát', exact: true }).waitFor();
     await ctx.setOffline(false);
   });
-  await check('updated worker activates, removes old shell cache and preserves progress and downloaded audio', async () => {
-    const saved = await page.evaluate(() => localStorage.getItem('ielts-sprint:v1'));
-    const old = await page.evaluate(async () => (await caches.keys()).filter(k => k.startsWith('ielts-sprint:')));
+  await check('updated worker activates, removes the old shell and every legacy IELTS cache, preserves progress and downloaded audio', async () => {
+    const saved = await page.evaluate(() => localStorage.getItem('vstep-sprint:v1'));
+    // caches left by the previous IELTS Sprint build on the same scope, and one learner-downloaded MP3 that must survive
+    await page.evaluate(async () => {
+      const scope = new URL('./', document.baseURI).href;
+      await (await caches.open('ielts-sprint:' + scope + 'oldhash')).put(new URL('./legacy.txt', scope).href, new Response('old'));
+      await (await caches.open('ielts-sprint-audio:' + scope)).put(new URL('./legacy.mp3', scope).href, new Response('old'));
+      await (await caches.open('vstep-sprint-audio:' + scope)).put(new URL('./downloaded.mp3', scope).href, new Response('keep'));
+    });
+    const old = await page.evaluate(async () => (await caches.keys()).filter(k => k.startsWith('vstep-sprint:')));
     assert.equal(old.length, 1);
     updateRevision = true;
     log('Requesting worker update; waiting for installed worker (20s maximum)');
@@ -221,18 +224,21 @@ try {
     await fresh.goto(`${base}#/listening`);
     await bounded(fresh.evaluate(() => navigator.serviceWorker.ready.then(() => true)), 20000, 'updated worker ready');
     await fresh.waitForFunction(async () => {
-      const keys = (await caches.keys()).filter(k => k.startsWith('ielts-sprint:'));
+      const keys = (await caches.keys()).filter(k => k.startsWith('vstep-sprint:'));
       return !!navigator.serviceWorker.controller && keys.length === 1 && keys[0].includes('qa-update-');
     }, null, { timeout: 20000 });
-    assert.equal(await fresh.evaluate(() => localStorage.getItem('ielts-sprint:v1')), saved);
-    const p2 = JSON.parse(await readFile(resolve('public/data/listening.json'), 'utf8')).parts.find(p => p.id === 'ls_t1_p2');
+    assert.deepEqual(await fresh.evaluate(async () => (await caches.keys()).filter(k => k.startsWith('ielts-sprint'))), [], 'legacy IELTS caches removed');
+    assert.equal(await fresh.evaluate(() => localStorage.getItem('vstep-sprint:v1')), saved);
+    assert.equal(await fresh.evaluate(async () => !!(await caches.match(new URL('./downloaded.mp3', new URL('./', document.baseURI)).href))), true, 'downloaded audio preserved');
+    const p2 = JSON.parse(await readFile(resolve('public/data/vstep-listening.json'), 'utf8')).parts.find(p => p.id === 'vl_01_p2a');
     assert.equal(await fresh.evaluate(async src => !!(await caches.match(new URL(src, document.baseURI).href)), p2.audio.src), true);
     await ctx.setOffline(true);
-    await fresh.goto(`${base}#/listening/lt_test_1?part=2`);
+    await fresh.goto(`${base}#/listening/vl_01?part=3`);
+    await fresh.getByRole('button', { name: 'Bắt đầu', exact: true }).click();
     await fresh.getByRole('button', { name: 'Phát', exact: true }).click();
     await fresh.waitForFunction(() => document.querySelector('audio')?.currentTime > 0.3);
     await ctx.setOffline(false);
-    log('Updated worker controls page; old shell removed, progress and audio preserved');
+    log('Updated worker controls page; old shell and legacy caches removed, progress and audio preserved');
   });
   await ctx.close();
 
@@ -254,7 +260,7 @@ try {
   await p.goto(base);
   await p.getByRole('button', { name: 'Vào trang tổng quan' }).click();
   await check('speech practice: English, order, pause, back two lines, resume, replay', async () => {
-    await p.goto(`${base}#/listening/lt_test_1?part=1&audio=speech`);
+    await p.goto(`${base}#/listening/vl_01?part=1&audio=speech`);
     await p.getByRole('button', { name: 'Bắt đầu', exact: true }).click();
     await p.getByRole('button', { name: 'Phát', exact: true }).click();
     for (let i = 0; i < 4; i++) {
@@ -277,7 +283,7 @@ try {
     assert.match(await p.evaluate(() => window.spoken[window.spoken.length - 1].text), /^Part one/);
   });
   await check('mock: advance parts once, hide transcript, review timer then auto-submit', async () => {
-    await p.goto(`${base}#/listening/lt_test_1?mode=mock&audio=speech`);
+    await p.goto(`${base}#/listening/vl_01?mode=mock&audio=speech`);
     await p.getByRole('button', { name: 'Bắt đầu', exact: true }).click();
     await p.evaluate(() => { window.autoSpeech = true; window.spoken = []; });
     await p.clock.install();
@@ -290,14 +296,14 @@ try {
       if (i % 60 === 0) log(`Mock playback: ${i + 1}s simulated`);
     }
     assert.equal(await p.getByText('Đã phát xong — kiểm tra lại đáp án').count(), 1);
-    const bank = JSON.parse(await readFile(resolve('public/data/listening.json'), 'utf8'));
-    const test = bank.tests.find(t => t.id === 'lt_test_1');
+    const bank = JSON.parse(await readFile(resolve('public/data/vstep-listening.json'), 'utf8'));
+    const test = bank.tests.find(t => t.id === 'vl_01');
     const expected = test.partIds.flatMap(id => bank.parts.find(p => p.id === id).lines.map(l => l.text));
     assert.deepEqual(await p.evaluate(() => window.spoken.map(u => u.text)), expected);
     assert.equal(await p.getByRole('button', { name: 'Bắt đầu nghe' }).count(), 0);
     await p.clock.runFor(121000);
     await p.getByText('Số câu đúng', { exact: true }).waitFor();
-    assert.equal(await p.getByText(/^Transcript · Part/).count(), 4);
+    assert.equal(await p.getByText(/^Transcript · Part/).count(), 7);
   });
   await speechCtx.close();
   console.log(`${passed} production checks passed`);

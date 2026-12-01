@@ -31,7 +31,7 @@ export function VocabPage() {
   const known = list.filter((v) => (st.vocab[v.id]?.box ?? 0) >= 4).length;
   return (
     <div>
-      <PageHeader title="Từ vựng" subtitle={`${d.data.length} từ & cụm từ thường gặp trong IELTS (mức A2–B2), nghĩa tiếng Việt, ví dụ, collocation.`} />
+      <PageHeader title="Từ vựng" subtitle={`${d.data.length} từ & cụm từ thường gặp (mức A2–B2, hợp mục tiêu VSTEP B1), nghĩa tiếng Việt, ví dụ, collocation.`} />
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <Tabs value={mode} onChange={setMode} items={[{ value: 'cards', label: 'Flashcard' }, { value: 'quiz', label: 'Trắc nghiệm' }, { value: 'list', label: 'Danh sách' }]} />
         <select className="input w-auto py-1.5" value={topic} onChange={(e) => setTopic(e.target.value)} aria-label="Chủ đề"><option value="all">Tất cả chủ đề</option>{topics.map((t) => <option key={t} value={t}>{t}</option>)}</select>

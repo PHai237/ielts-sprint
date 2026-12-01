@@ -1,9 +1,39 @@
 # Data sources
 
-All practice material is imported by `scripts/import-data.ts`, validated against the zod schemas in
-`src/lib/schema.ts`, and written to `public/data/*.json` (+ `public/audio/`, `public/media/`).
+> **VSTEP Sprint (v2.0)** uses the VSTEP datasets described in section A. Everything from section 1 down is the **IELTS archive** of v1.1 (tag `ielts-v1.1`): it is still imported/regenerated/tested, still deployed under `public/data` and `public/audio`, but the app does not load, display or precache it.
+
+## A. VSTEP content (used by the app)
+
+All VSTEP practice material is **written for this project** (CC0-1.0) with AI assistance and then machine-checked; it was not reviewed by a teacher or a native speaker. It is **not** official VSTEP test content and must not be described as such. Sources are `scripts/content/vstep/**`; `scripts/build-vstep.ts` validates them against `src/lib/schema.ts` and writes `public/data/vstep-{listening,reading,writing,speaking,manifest}.json`. `tests/vstep.test.ts` re-checks the shipped files on every `npm test`.
+
+| Item | Where it comes from | Reuse of IELTS material |
+|---|---|---|
+| Listening — 2 mocks × 35 questions (8 short clips + 3 conversations + 3 talks), 5-question diagnostic | New scripts (B1 level), `listening-1.ts`, `listening-2.ts`, `diagnostic.ts` | None of the old transcripts or MP3s fit the VSTEP structure (they are 5-minute, 10-question IELTS sections of form/map/matching types), so nothing was relabelled. The Kokoro pipeline, voices and player are reused. |
+| Reading — 2 mocks × 4 passages × 10 questions (1,968 and 1,943 words), 6-question diagnostic | New passages (B1–B2), `reading-1.ts`, `reading-2.ts`, `diagnostic.ts` | None. Existing passages are 700–900 words and every question is an IELTS type (T/F/NG, headings, gap-fill). |
+| Writing — 10 Task 1 emails/letters, 10 Task 2 essays (+ 1 diagnostic email) with Vietnamese guidance and B1 samples | `writing-t1.ts`, `writing-t2.ts`; Task 2 topics adapted from IELTS archive prompts (`adaptedFrom` in the source files) | Topics only; prompts and samples rewritten for VSTEP length/format |
+| Speaking — 10 sets × 3 parts (Part 1 two topics, Part 2 situation + 3 solutions, Part 3 idea map + follow-ups) | `speaking.ts`; Part 1 questions picked from the CC0 BandReady Speaking archive (`public/data/speaking.json`), Vietnamese hints written new; Part 2 and Part 3 are new | Part 1 questions |
+| Vocabulary (211 entries), grammar (25 points / 173 items) | Unchanged from v1.1: BandReady (CC0-1.0) + Vietnamese glosses/rules written for this project | Reused as is |
+| Vietnamese explanations | Every VSTEP question has a substantive explanation (key, evidence, why the other options fail, trap); explanations are labelled "AI hỗ trợ" in the UI | — |
+
+**Audio**: `public/audio/vstep/*.mp3` + `manifest.json`, rendered with Kokoro-82M (Apache-2.0; see `docs/AUDIO_GENERATION.md`) at speed 0.85 from the VSTEP scripts. 15 parts (14 mock parts + 1 diagnostic part). Synthetic speech, never an official recording.
+
+**Format references checked on 01/12/2026** (read in full unless noted):
+- https://vstep.vnu.edu.vn/test-format/ — Reading 60 min / 4 passages / 40 MCQ (1,900–2,500 words), Listening ~40 min / 3 parts / 35 MCQ, Writing 60 min / 2 tasks (≥120 words 1/3; ≥250 words 2/3), Speaking 12 min / 3 parts. (read)
+- https://hvnh.edu.vn/bavts/vi/tieng-anh-vstep/dinh-dang-de-thi-129.html — same structure per Decision 729/QĐ-BGDĐT of 11/03/2015; Reading 1,900–2,050 words; Writing about 120 and 250 words. (read)
+- https://vstep.vnu.edu.vn/dinh-dang-de-thi-vstep-3-5/ and https://vstep.vnu.edu.vn/sample-test/ — pages load but the format/sample documents are embedded viewers; their content could not be read by the automated client. **The sample test itself was not opened.**
+- https://aceofenglish.com/vstep/thang-diem-vstep-b1-b2-c1 — scale 0–10, average rounded to 0.5, <4.0 / 4.0–5.5 B1 / 6.0–8.0 B2 / 8.5–10 C1 and two worked rounding examples (read; used as an independent check of `tests/vstep.test.ts`). No official raw-score → score table for Listening/Reading was found, hence the proportional estimate. The tie convention (.25 and .75 round up) is an assumption to confirm with the exam organiser.
+- Quyết định 729/QĐ-BGDĐT (11/03/2015) was not retrieved as a document; the Học viện Ngân hàng page quotes it.
+
+**Supplementary practice links** (`src/content/resources.ts`, links only): checked with an HTTP client on 01/12/2026. Reachable: vstep.vnu.edu.vn (format, sample), hvnh.edu.vn, aceofenglish.com (hub, Listening, Reading, Writing, Speaking, scale), tuhocvstep.com (page loads, tests render with JavaScript and could not be listed), vstep.edu.vn (home page). **Not reachable**: `brodenwanner.com` (no A/AAAA record), `hellovstep.com` and `vstep.vietdon.vn` (NXDOMAIN) — listed on the Sources page as unreachable and not used in the plan. British Council/ESL-Lab/ELLLO B1 listening links were verified in v1.1; the British Council domain could not be reached again from this machine during the conversion. Nothing from these sites is copied, downloaded or called through a private API.
+
+---
+
+# IELTS archive (v1.1) — not used by the VSTEP app
+
+All IELTS practice material below was imported by `scripts/import-data.ts`, validated against the zod schemas in
+`src/lib/schema.ts`, and written to `public/data/{reading,listening,writing,speaking,manifest}.json` (+ `public/audio/kokoro`, `public/audio/ielts-ai-dataset`, `public/media/`).
 `public/data/manifest.json` records the pinned commits, counts, every excluded item with its reason,
-and import warnings. `tests/dataset.test.ts` re-checks the shipped files on every `npm test`.
+and import warnings. `tests/dataset.test.ts` and `tests/content.test.ts` still re-check these files on every `npm test` so the archive stays reproducible.
 
 ## 1. BandReady core-en pack — Luxshan2000/ielts-prep
 

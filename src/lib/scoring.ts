@@ -67,10 +67,10 @@ export function levenshtein(a: string, b: string): number {
 export type DiagnosisCode = 'empty' | 'over_limit' | 'plural' | 'spelling' | 'article' | 'number_format' | 'wrong_choice' | 'wrong';
 
 export const DIAGNOSIS_VI: Record<DiagnosisCode, string> = {
-  empty: 'Bỏ trống — trong bài thi thật nên luôn đoán một đáp án, vì sai không bị trừ điểm.',
+  empty: 'Bỏ trống — với bài trắc nghiệm nên chọn một đáp án cho mọi câu (hãy xác nhận với đơn vị tổ chức thi nếu có quy định trừ điểm).',
   over_limit: 'Vượt giới hạn số từ của đề. Dù đúng ý, câu trả lời quá số từ vẫn bị tính sai.',
   plural: 'Sai số ít/số nhiều (thiếu hoặc thừa -s/-es). Kiểm tra lại danh từ trong bài nghe/bài đọc.',
-  spelling: 'Rất gần đáp án nhưng sai chính tả. Trong IELTS, sai chính tả = sai, không có điểm nửa.',
+  spelling: 'Rất gần đáp án nhưng sai chính tả. Với câu điền từ, sai chính tả vẫn tính là sai.',
   article: 'Khác đáp án ở mạo từ (a/an/the). Chỉ viết đúng những từ cần điền, không thêm bớt.',
   number_format: 'Đúng con số nhưng viết sai dạng (đơn vị, dấu, hoặc cách viết số). Chép đúng như nguồn.',
   wrong_choice: 'Chọn sai phương án.',

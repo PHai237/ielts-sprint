@@ -1,5 +1,12 @@
 # Static listening audio (Kokoro-82M)
 
+> **VSTEP update (01/12/2026).** The VSTEP Listening bank (`public/audio/vstep/`, 15 parts, 12.4 MB, 27.1 minutes of speech) was rendered with the same pipeline from `public/data/vstep-listening.json`:
+> `render_listening.py --data public/data/vstep-listening.json --out public/audio/vstep --speed 0.85 --precache --parts <ids>`. Differences from the IELTS run: speed **0.85** (≈165 words/min, B1-friendly); `--precache` flags every VSTEP part for the service worker; `--out` decides the public path (`audio/vstep/…`); parts with `sharedVoices` (Part 1: eight unrelated clips) may reuse a synthetic voice for different clips, never inside one clip. Voices used: narrator `af_heart`, UK `bf_emma`, `bf_isabella`, `bm_george`, `bm_fable`, US `af_bella`, `am_michael`, `am_fenrir`. **`af_nicole` (US female 2) is not in the offline voice cache and was not used.** Kokoro still has no Australian voice. No model was downloaded or installed for this run. The IELTS MP3s remain in the repository as an archive and are not precached.
+>
+> **VSTEP QA (machine only).** `scripts/audio/qa_asr.py` (Whisper `base.en`, local) re-transcribed every line of the 15 parts: 201 lines, weighted mean similarity **0.973**, 10 lines below 0.85 — all benign differences (digits vs spelled numbers, "Question 6." heard as "A question 6", "sea view" as "Seaview", "Hi Lan" heard as "High land", "Dan" as "done"); per-part means 0.93–0.99. Reports: `docs/generated/vstep-asr.json` (one part, `vl_01_p2c`, was re-rendered afterwards because of an ambiguous answer: `docs/generated/vstep-asr-vl_01_p2c.json`, mean 0.985). **Nobody has listened to this audio**: naturalness, accent, speaker consistency, name pronunciation and comfort for a B1 learner are unverified. The audio is synthetic and must never be called an official VSTEP recording.
+>
+> The v1.1 text below documents the IELTS bank (kept as archive) and the pipeline internals, which still apply.
+
 > Release update 01/12/2026: 19 Kokoro parts + 5 original MP3s decoded independently; 115 lines of three actual shipping MP3s checked with local ASR. `ls_05_p1` was regenerated after a weekday/date contradiction was repaired. No human listening or native pronunciation approval. See [FINAL_REVIEW_V1.1.md](FINAL_REVIEW_V1.1.md) and `generated/final-asr.json`.
 
 Everything here is **synthetic practice audio**. It is not an official IELTS recording, and the app says so wherever it plays.

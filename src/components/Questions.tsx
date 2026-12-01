@@ -162,7 +162,7 @@ function ReviewBlock({ q, res, explainLang, onEvidence, cue }: { q: Question; re
           <p className="text-[11px] text-slate-500">Lời giải tiếng Việt do AI hỗ trợ biên soạn, không phải bản chữa chính thức.</p>
         </div>
       )}
-      {q.anchors?.length ? <p>Thông tin nằm ở <b>đoạn {q.anchors.join(', ')}</b>.</p> : null}
+      {q.anchors?.length ? <p>Thông tin nằm ở <b>đoạn {q.anchors.map((a) => a.replace(/^p(\d+)$/, '$1')).join(', ')}</b>.</p> : null}
       {q.evidence && <p>Câu chứa đáp án: <q className="italic">{q.evidence}</q></p>}
       {cue && <p>Nghe ở câu thoại: <q className="italic">{cue}</q></p>}
       {q.accepted.length > 1 && q.format === 'text' && <p className="text-xs text-slate-500">Các cách viết được chấp nhận: {q.accepted.join(' / ')}</p>}
@@ -180,6 +180,7 @@ function ReviewBlock({ q, res, explainLang, onEvidence, cue }: { q: Question; re
         {res.given ? <>Bạn trả lời: <b className={res.correct ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 line-through dark:text-rose-300'}>{res.given}</b> · </> : <span className="text-rose-700 dark:text-rose-300">Bỏ trống · </span>}
         Đáp án: <b className="text-emerald-700 dark:text-emerald-300">{correctText.join(' / ')}</b>
       </p>
+      {q.format === 'choice' && qtypeTip(q.qtype) && q.qtype !== 'multiple_choice' && <p className="text-xs text-slate-500"><b>Dạng câu: {qtypeVi(q.qtype)}.</b> {qtypeTip(q.qtype)}</p>}
       {explainLang === 'vi' ? vi : en}
       {explainLang === 'vi' ? en && <details><summary className="cursor-pointer text-xs font-medium text-slate-500">Giải thích chi tiết từ nguồn (tiếng Anh)</summary><div className="mt-1">{en}</div></details> : <details><summary className="cursor-pointer text-xs font-medium text-slate-500">Tóm tắt tiếng Việt</summary><div className="mt-1">{vi}</div></details>}
       {(viWrong.length > 0 || wrongChoices.length > 0) && (
