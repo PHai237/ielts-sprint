@@ -80,7 +80,7 @@ export function PassageView({ passage, highlightMode, setHighlightMode, evidence
       <div className="sticky top-0 z-10 -mx-1 mb-3 flex items-center justify-between gap-2 bg-white/95 px-1 py-2 backdrop-blur dark:bg-slate-950/95">
         <div className="min-w-0">
           <h2 className="truncate font-serif text-xl font-semibold text-slate-900 dark:text-white">{passage.title}</h2>
-          <p className="text-xs text-slate-500">{passage.wordCount} từ · {passage.format === 'academic' ? 'Academic' : 'General Training'}</p>
+          <p className="text-xs text-slate-500">{passage.wordCount} từ{passage.format === 'vstep' ? ' · bài đọc tự soạn (luyện VSTEP)' : ''}</p>
         </div>
         <div className="flex shrink-0 items-center gap-1">
           {highlights.length > 0 && (
@@ -102,6 +102,7 @@ export function PassageView({ passage, highlightMode, setHighlightMode, evidence
               return (
                 <p key={p.id} id={`para-${passage.id}-${p.id}`} className="flex gap-3">
                   {/^[A-Z]$/.test(p.id) && <span className="mt-0.5 font-sans text-sm font-bold text-slate-400">{p.id}</span>}
+                  {/^p\d+$/.test(p.id) && <span className="mt-0.5 w-5 shrink-0 font-sans text-sm font-bold text-slate-400" aria-label={`Đoạn ${p.id.slice(1)}`}>{p.id.slice(1)}</span>}
                   <span data-pid={p.id} className="min-w-0 flex-1">
                     {segments(p.text, mine, ev).map((seg, i) =>
                       seg.ev ? <mark key={i} className="evidence" data-evidence="1">{seg.text}</mark>
