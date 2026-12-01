@@ -229,7 +229,16 @@ try {
       // activation deletes the old shell and the legacy IELTS caches in one step: wait for all of it, not only for the new cache
       return !!navigator.serviceWorker.controller && keys.length === 1 && keys[0].includes('qa-update-') && !all.some(k => k.startsWith('ielts-sprint'));
     }, null, { timeout: 20000 });
-    assert.deepEqual(await fresh.evaluate(async () => (await caches.keys()).filter(k => k.startsWith('ielts-sprint'))), [], 'legacy IELTS caches removed');
+    const left = await fresh.evaluate(async () => {
+      for (let i = 0; i < 100; i++) { // up to 10 s: cache deletions of the activate handler may still be in flight
+        const rest = (await caches.keys()).filter(k => k.startsWith('ielts-sprint'));
+        if (!rest.length) return [];
+        await new Promise(r => setTimeout(r, 100));
+      }
+      const r = await navigator.serviceWorker.getRegistration();
+      return [...(await caches.keys()), `active=${r?.active?.state} waiting=${r?.waiting?.state} installing=${r?.installing?.state} controller=${!!navigator.serviceWorker.controller}`];
+    });
+    assert.deepEqual(left, [], 'legacy IELTS caches removed');
     assert.equal(await fresh.evaluate(() => localStorage.getItem('vstep-sprint:v1')), saved);
     assert.equal(await fresh.evaluate(async () => !!(await caches.match(new URL('./downloaded.mp3', new URL('./', document.baseURI)).href))), true, 'downloaded audio preserved');
     const p2 = JSON.parse(await readFile(resolve('public/data/vstep-listening.json'), 'utf8')).parts.find(p => p.id === 'vl_01_p2a');
