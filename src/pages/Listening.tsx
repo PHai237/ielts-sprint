@@ -37,7 +37,7 @@ export function ListeningList() {
   const engineOf = (p: ListeningPart) => (p.audio.kind === 'file' ? 'MP3 tổng hợp' : 'giọng trình duyệt');
   const kokoroUrls = (t: ListeningTest) => t.partIds.map((id) => partById.get(id)!).flatMap((p) => (p.audio.kind === 'file' && p.audio.engine === 'kokoro' ? [{ src: p.audio.src, bytes: p.audio.bytes ?? 0 }] : []));
   const tests = d.data.tests.filter((t) => t.questionCount === EXAM.listening.questions && t.partIds.some((id) => partMatches(partById.get(id)!)));
-  const minis = d.data.tests.filter((t) => t.questionCount !== EXAM.listening.questions && t.partIds.some((id) => partMatches(partById.get(id)!)));
+  const minis = d.data.tests.filter((t) => !t.id.includes('_dx') && t.questionCount !== EXAM.listening.questions && t.partIds.some((id) => partMatches(partById.get(id)!)));
   const row = (t: ListeningTest) => (
     <div key={t.id} className="card p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">

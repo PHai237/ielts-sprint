@@ -39,8 +39,9 @@ jobs:
         run: |
           test -f dist/index.html
           test -f dist/data/manifest.json
-          test -f dist/data/reading.json
-          test -f dist/audio/ielts-ai-dataset/aid-band8-test1/section-1.mp3
+          test -f dist/data/vstep-reading.json
+          test -f dist/data/vstep-listening.json
+          test -f dist/audio/vstep/manifest.json
           test -f dist/.nojekyll
           ! grep -q 'src="/assets' dist/index.html
       - uses: actions/upload-pages-artifact@v4

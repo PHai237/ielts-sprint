@@ -333,6 +333,29 @@ await step('dashboard does not combine skill scores from separate mocks into an 
   await page.reload();
 });
 
+await step('diagnostic: separate short Listening (5 clips) and Reading (6 questions), results are percentages, never a score or CEFR', async () => {
+  await page.goto(url('/diagnostic'));
+  await page.getByText('Listening · 5 đoạn nghe ngắn').waitFor();
+  await page.goto(url('/listening/vl_dx?part=1&mode=diagnostic'));
+  await page.getByRole('button', { name: 'Bắt đầu' }).click();
+  assert((await page.getByRole('radiogroup').count()) === 5, 'five clips');
+  await page.getByRole('radiogroup', { name: 'Câu 1' }).getByRole('radio').first().click();
+  await page.getByRole('button', { name: 'Nộp bài' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Nộp bài' }).click();
+  await page.waitForSelector('text=Số câu đúng');
+  assert(await page.getByText(/Chỉ ước lượng điểm cho đề đủ 35 câu/).isVisible(), 'no score for a 5-question set');
+  await page.goto(url('/reading/p/vr_dx_p1?mode=diagnostic'));
+  await page.getByRole('button', { name: 'Bắt đầu' }).click();
+  assert((await page.getByRole('radiogroup').count()) === 6, 'six questions');
+  await page.getByRole('radiogroup', { name: 'Câu 1' }).getByRole('radio').first().click();
+  await page.getByRole('button', { name: 'Nộp bài' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Nộp bài' }).click();
+  await page.waitForSelector('text=Số câu đúng');
+  await page.goto(url('/diagnostic'));
+  assert(await page.getByText(/Kết quả sơ bộ \(2\/5 phần\)/).isVisible(), 'two of five parts done');
+  assert((await page.getByText(/điểm VSTEP|B1 \(bậc 3\)/).count()) <= 1, 'no CEFR level inferred (only the explanatory notice mentions it)');
+});
+
 /* ---------------------------------------------------------------- export / import */
 let exported = '';
 await step('export progress to JSON and import it into a fresh browser', async () => {

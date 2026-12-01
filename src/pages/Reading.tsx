@@ -29,7 +29,7 @@ export function ReadingList() {
   if (d.status === 'error') return <ErrorBox message={d.error} />;
   const best = (id: string) => s.attempts.filter((a) => a.skill === 'reading' && a.refId === id).sort((a, b) => b.correct / b.total - a.correct / a.total)[0];
   const tests = d.data.tests.filter((t) => t.questionCount === EXAM.reading.questions);
-  const passages = d.data.passages.filter((p) => !type || p.groups.some((g) => g.questions.some((q) => q.qtype === type)));
+  const passages = d.data.passages.filter((p) => !p.id.includes('_dx') && (!type || p.groups.some((g) => g.questions.some((q) => q.qtype === type))));
   const byTest = (id: string) => tests.find((t) => t.passageIds.includes(id));
   return (
     <div>

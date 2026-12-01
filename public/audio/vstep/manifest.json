@@ -351,11 +351,11 @@
    "words": 234
   },
   "vl_01_p2c": {
-   "file": "audio/vstep/vl_01_p2c.2c419a94.mp3",
-   "bytes": 652653,
-   "durationSec": 81.5,
-   "mp3Sha256": "5330046ffcd8536f85c71f92ed11493799d02377b444f1c1cc12e74eac67bf11",
-   "transcriptSha256": "a08912e0a89edd0af2aebfca8310d19a576420cec14f2da0e64aa948bc65bbf4",
+   "file": "audio/vstep/vl_01_p2c.1e1671db.mp3",
+   "bytes": 655725,
+   "durationSec": 81.9,
+   "mp3Sha256": "9d81e3f3f7fca4f7863b479b90cf68f9879c6d07dd66f8ce77939322ff85143c",
+   "transcriptSha256": "7d82ca0db4e0d4bcc82d60bf1536e05ce66f14e4e33c1c29c58e3927d4476a5b",
    "voices": {
     "narrator": "af_heart",
     "emma": "af_bella",
@@ -417,11 +417,11 @@
     ],
     [
      72.7,
-     75.08
+     75.42
     ],
     [
-     75.53,
-     80.88
+     75.87,
+     81.29
     ]
    ],
    "holds": [
@@ -431,7 +431,7 @@
     }
    ],
    "precache": true,
-   "words": 221
+   "words": 224
   },
   "vl_01_p3a": {
    "file": "audio/vstep/vl_01_p3a.8a65b9bb.mp3",

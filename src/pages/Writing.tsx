@@ -123,7 +123,7 @@ async function copyText(t: string): Promise<boolean> {
   }
 }
 
-const fullPrompt = (w: WritingPrompt) => `${w.prompt.split('\n')[0]}${w.letterBullets ? `\nIn your email:\n- ${w.letterBullets.join('\n- ')}` : ''}\n${w.prompt.split('\n').slice(1).join('\n')}`.trim();
+const fullPrompt = (w: WritingPrompt) => `${w.prompt.split('\n')[0]}${w.letterBullets ? `\n- ${w.letterBullets.join('\n- ')}` : ''}\n${w.prompt.split('\n').slice(1).join('\n')}`.trim();
 
 function WritingEditor({ w }: { w: WritingPrompt }) {
   const st = useAppState();

@@ -1,0 +1,146 @@
+{
+ "asrModel": "base.en",
+ "parts": {
+  "vl_01_p1": {
+   "lines": 31,
+   "meanSimilarity": 0.982,
+   "linesBelow085": [
+    {
+     "line": 19,
+     "ratio": 0.8,
+     "ref": "Question 6.",
+     "asr": "A question 6."
+    }
+   ]
+  },
+  "vl_01_p2a": {
+   "lines": 15,
+   "meanSimilarity": 0.982,
+   "linesBelow085": []
+  },
+  "vl_01_p2b": {
+   "lines": 15,
+   "meanSimilarity": 0.971,
+   "linesBelow085": []
+  },
+  "vl_01_p2c": {
+   "lines": 15,
+   "meanSimilarity": 0.985,
+   "linesBelow085": []
+  },
+  "vl_01_p3a": {
+   "lines": 8,
+   "meanSimilarity": 0.969,
+   "linesBelow085": []
+  },
+  "vl_01_p3b": {
+   "lines": 8,
+   "meanSimilarity": 0.97,
+   "linesBelow085": []
+  },
+  "vl_01_p3c": {
+   "lines": 8,
+   "meanSimilarity": 0.97,
+   "linesBelow085": []
+  },
+  "vl_dx_p1": {
+   "lines": 16,
+   "meanSimilarity": 0.978,
+   "linesBelow085": [
+    {
+     "line": 14,
+     "ratio": 0.8,
+     "ref": "How was the film, Dan?",
+     "asr": "How was the film done?"
+    }
+   ]
+  },
+  "vl_02_p1": {
+   "lines": 26,
+   "meanSimilarity": 0.975,
+   "linesBelow085": [
+    {
+     "line": 2,
+     "ratio": 0.83,
+     "ref": "Attention, please. Passengers for flight three one eight to Da Nang. The boarding gate has changed from gate fourteen to gate twenty. Boardi",
+     "asr": "Attention please, passengers for flight 318 to Da Nang.  The boarding gate has changed from gate 14 to gate 20.  Boarding will begin at 915."
+    },
+    {
+     "line": 16,
+     "ratio": 0.8,
+     "ref": "Question 6.",
+     "asr": "A question 6."
+    }
+   ]
+  },
+  "vl_02_p2a": {
+   "lines": 12,
+   "meanSimilarity": 0.973,
+   "linesBelow085": []
+  },
+  "vl_02_p2b": {
+   "lines": 13,
+   "meanSimilarity": 0.931,
+   "linesBelow085": [
+    {
+     "line": 5,
+     "ratio": 0.83,
+     "ref": "Not more than four hundred dollars for the hotel in total, if possible.",
+     "asr": "Not more than $400 for the hotel in total, if possible."
+    },
+    {
+     "line": 6,
+     "ratio": 0.85,
+     "ref": "I have two options. A room with a sea view costs ninety dollars a night, and a room without a view costs sixty. Both include breakfast.",
+     "asr": "I have two options. A room with a C-view costs $90 a night, and a room without a  The view costs 60.  Both include breakfast."
+    },
+    {
+     "line": 7,
+     "ratio": 0.79,
+     "ref": "Ninety times three is two hundred and seventy. That's within our budget, but I'd rather keep some money for food. What is the difference lik",
+     "asr": "90 x 3 is 270. That's within our budget, but I'd rather keep some money for food. What  What is the difference like?"
+    },
+    {
+     "line": 9,
+     "ratio": 0.81,
+     "ref": "Hmm, my husband sleeps badly. I think we will take the sea view room.",
+     "asr": "Hmmm, my husband sleeps badly.  I think we will take the Seaview room."
+    }
+   ]
+  },
+  "vl_02_p2c": {
+   "lines": 12,
+   "meanSimilarity": 0.96,
+   "linesBelow085": [
+    {
+     "line": 2,
+     "ratio": 0.78,
+     "ref": "Hi Lan. You look worried. What is the matter?",
+     "asr": "High land you look worried, what is the matter?"
+    }
+   ]
+  },
+  "vl_02_p3a": {
+   "lines": 8,
+   "meanSimilarity": 0.967,
+   "linesBelow085": [
+    {
+     "line": 0,
+     "ratio": 0.81,
+     "ref": "Part three, talk one. You will hear a student adviser giving advice about money. Look at questions twenty-one to twenty-five.",
+     "asr": "Part 3, Talk 1. You will hear a student advisor giving advice about money.  Look at questions, 21 to 25."
+    }
+   ]
+  },
+  "vl_02_p3b": {
+   "lines": 7,
+   "meanSimilarity": 0.971,
+   "linesBelow085": []
+  },
+  "vl_02_p3c": {
+   "lines": 7,
+   "meanSimilarity": 0.981,
+   "linesBelow085": []
+  }
+ }
+}

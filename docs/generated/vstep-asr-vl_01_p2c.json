@@ -1,0 +1,10 @@
+{
+ "asrModel": "base.en",
+ "parts": {
+  "vl_01_p2c": {
+   "lines": 15,
+   "meanSimilarity": 0.985,
+   "linesBelow085": []
+  }
+ }
+}

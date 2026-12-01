@@ -1,4 +1,41 @@
-# Status — independent v1.1 release review, 01/12/2026
+# Status — VSTEP Sprint B1 (v2.0), 01/12/2026
+
+Converted in place from IELTS Sprint v1.1 on branch `vstep-conversion`. The IELTS version is preserved as tag `ielts-v1.1` and branch `ielts-v1.1-archive` (both pushed before any change). Full description, counts and limits: [VSTEP_CONVERSION_REPORT.md](VSTEP_CONVERSION_REPORT.md). Sources and licences: [DATA_SOURCES.md](DATA_SOURCES.md).
+
+## What is usable now
+
+- **Format and scoring (VSTEP.3-5)**: Listening 3 parts / 35 MCQ, Reading 4 passages / 40 MCQ / 60 min, Writing Task 1 (~120 words, 1/3) + Task 2 (~250 words, 2/3), Speaking 3 parts / 12 min. Scores 0–10 step 0.5, average rounded to 0.5, <4.0 / B1 4.0–5.5 / B2 6.0–8.0 / C1 8.5–10. Listening/Reading give only a labelled estimate (ratio × 10) for a complete mock; Writing/Speaking are never scored by the app; Overall needs four scores from one mock; no CEFR from short sets. IELTS band tables removed (`src/lib/bands.ts` deleted).
+- **Content**: 2 Listening mocks (2 × 35 q, 14 audio parts), 2 Reading mocks (2 × 40 q; 1,968 and 1,943 words), 10 Writing Task 1 + 10 Task 2, 10 Speaking sets (3 parts), 1 short diagnostic (5 listening clips, 6 reading questions, 1 email, Speaking Part 1), 211 vocabulary entries and 173 grammar items kept. 161/161 VSTEP questions have a Vietnamese explanation (key, evidence, wrong options, trap).
+- **Plan**: five study days + exam day computed from today and the exam date (default 01/12–06/12/2026), 3.5 h/day adjustable, weak-type drills, external practice links attached to tasks.
+- **Onboarding/settings**: level B1/B2/C1 (default B1, practice target 5.5/10), optional per-skill minimums, exam date/time, daily minutes. Separate storage key `vstep-sprint:v1`; IELTS progress untouched, backup download offered, never mixed in.
+- **Offline**: service worker precaches the shell, VSTEP data and all VSTEP MP3 (27 files, 13.6 MB). The IELTS archive is deployed but never precached; legacy IELTS caches are deleted on activation. `.nojekyll` and other dotfiles are excluded from precache (no repeat of the Service Worker hang).
+
+## Commands actually run (Windows, Node 24.21.0) on the final code
+
+| Command | Result |
+|---|---|
+| `npm run lint` | clean |
+| `npm run typecheck` | clean |
+| `npm test` | **105/105 pass, 0 skipped** (includes `tests/vstep.test.ts` 34 tests and the IELTS archive regeneration from both pinned source commits) |
+| `npm run build` | Vite build OK; `dist` 70 MB (incl. archive); precache 27 files, 13.6 MB |
+| `BASE_URL=http://localhost:4173/ npm run e2e` | **28/28 pass** (onboarding/B1, B2 target, plan, reading autosave/highlight/grading/evidence, reading mock timer, listening practice/mock, writing, speaking Parts 1–3, vocab, grammar, mistakes retry, diagnostic, mock overall rounding + B1 requirement, invalid scores, cross-mock overall, export/import, IELTS export refused, legacy IELTS progress isolated, no console errors, mic denied, no Web Speech, no overflow at 390×844 / 1280×800 / 1920×1080, dark mode) |
+| `npm run e2e:production` | **9/9 pass** against `dist` served under the strict `/ielts-sprint/` subpath without dotfiles (SW activation, MP3 replay, rewind by line, exam hold survives reload, VSTEP bank precached and IELTS archive not, offline cold reload of all routes, 206 byte ranges, missing-MP3 fallback, worker update removes legacy caches and keeps progress/downloads, simulated speech practice and full mock sequencing) |
+| `npx tsx scripts/build-vstep.ts` | counts: 2 listening mocks / 70 q, 2 reading mocks / 80 q, 10 + 10 writing, 10 speaking sets, 15 audio parts attached, no warnings |
+| `scripts/audio/qa_asr.py` (Whisper base.en) | 201 lines, weighted mean similarity 0.973, 10 lines < 0.85 (benign) |
+| GitHub Actions on `main` | see the last section of this file (filled in after the merge) |
+
+## Not verified / known limits
+
+- **No teacher or native-speaker review** of any VSTEP question, key, explanation or sample; **no human has listened to the audio** (machine round-trip only). Content may contain errors.
+- Listening mocks are ~12–14 minutes of speech (+ question-reading holds), shorter than the ~40-minute paper.
+- VNU sample test and Decision 729 were not opened as documents; format taken from two textual pages (VNU test-format, Học viện Ngân hàng). No official raw-score table; tie-rounding convention assumed.
+- External links: 3 of the 7 user-supplied sites were not reachable (brodenwanner.com no address, hellovstep.com and vstep.vietdon.vn NXDOMAIN); the British Council domain was not re-openable from this machine today. Nothing from third parties is copied.
+- No real-device (phone, Safari/Firefox, real microphone, native speech voices) testing.
+- The IELTS archive (≈53 MB audio) still ships in the artifact though unused.
+
+---
+
+# Archived status — IELTS v1.1 (independent release review, 01/12/2026)
 
 **v1.1 deployed:** code commit `3160d5898ec17b50994d5aa2462334926582b827`, [Actions 46494205722](https://github.com/PHai237/ielts-sprint/actions/runs/46494205722) build/quality/deploy success. [Live website](https://phai237.github.io/ielts-sprint/) independently checked: data match, corrected MP3 hash, actual playback, Vietnamese review, SW control and offline reload with attempts preserved. This section supersedes the archived hand-off/review sections below. Full evidence: [FINAL_REVIEW_V1.1.md](FINAL_REVIEW_V1.1.md), [final-production.json](generated/final-production.json).
 
