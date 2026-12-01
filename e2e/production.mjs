@@ -224,8 +224,10 @@ try {
     await fresh.goto(`${base}#/listening`);
     await bounded(fresh.evaluate(() => navigator.serviceWorker.ready.then(() => true)), 20000, 'updated worker ready');
     await fresh.waitForFunction(async () => {
-      const keys = (await caches.keys()).filter(k => k.startsWith('vstep-sprint:'));
-      return !!navigator.serviceWorker.controller && keys.length === 1 && keys[0].includes('qa-update-');
+      const all = await caches.keys();
+      const keys = all.filter(k => k.startsWith('vstep-sprint:'));
+      // activation deletes the old shell and the legacy IELTS caches in one step: wait for all of it, not only for the new cache
+      return !!navigator.serviceWorker.controller && keys.length === 1 && keys[0].includes('qa-update-') && !all.some(k => k.startsWith('ielts-sprint'));
     }, null, { timeout: 20000 });
     assert.deepEqual(await fresh.evaluate(async () => (await caches.keys()).filter(k => k.startsWith('ielts-sprint'))), [], 'legacy IELTS caches removed');
     assert.equal(await fresh.evaluate(() => localStorage.getItem('vstep-sprint:v1')), saved);
